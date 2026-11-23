@@ -9,6 +9,7 @@ import {
 } from '@angular/router';
 import { SplashComponent } from './splash/splash.component';
 import { MaintenanceBannerComponent } from './components/maintenance-banner/maintenance-banner.component';
+import { PwaBackNavigationService } from './services/pwa-back-navigation.service';
 import { PwaUpdateService } from './services/pwa-update.service';
 
 type ThemeMode = 'light' | 'dark';
@@ -22,6 +23,7 @@ type ThemeMode = 'light' | 'dark';
 export class App implements OnInit {
   private readonly router = inject(Router, { optional: true });
   private readonly pwaUpdateService = inject(PwaUpdateService, { optional: true });
+  private readonly pwaBackNavigationService = inject(PwaBackNavigationService, { optional: true });
   protected readonly isInitialLoading = signal<boolean>(false);
   private initialDataLoaded = false;
   protected currentTheme = signal<ThemeMode>('light');
@@ -58,6 +60,7 @@ export class App implements OnInit {
     const preferredTheme = this.getInitialTheme();
     this.setTheme(preferredTheme);
     this.pwaUpdateService?.init();
+    this.pwaBackNavigationService?.init();
   }
 
   protected toggleTheme(): void {

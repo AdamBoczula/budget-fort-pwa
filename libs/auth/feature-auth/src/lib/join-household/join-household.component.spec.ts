@@ -1,4 +1,5 @@
 // spec: docs/specs/sync/03-household-invite-link.md
+// spec: docs/specs/pwa/02-pwa-back-navigation.md
 
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
@@ -167,6 +168,7 @@ describe('JoinHouseholdComponent', () => {
   });
 
   // covers: docs/specs/sync/03-household-invite-link.md#AC-2
+  // covers: docs/specs/pwa/02-pwa-back-navigation.md#AC-9
   it('should join household and redirect to dashboard when authenticated', async () => {
     await setup({ code: 'BF89X2' });
 
@@ -177,11 +179,12 @@ describe('JoinHouseholdComponent', () => {
         'OK',
         expect.any(Object),
       );
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/']);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/'], { replaceUrl: true });
     });
   });
 
   // covers: docs/specs/sync/03-household-invite-link.md#AC-2
+  // covers: docs/specs/pwa/02-pwa-back-navigation.md#AC-9
   it('should handle case when user is already in target household', async () => {
     sessionStorage.clear();
     mockRouter = { navigate: vi.fn(async () => true) };
@@ -219,11 +222,12 @@ describe('JoinHouseholdComponent', () => {
         'OK',
         expect.any(Object),
       );
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/']);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/'], { replaceUrl: true });
     });
   });
 
   // covers: docs/specs/sync/03-household-invite-link.md#AC-6
+  // covers: docs/specs/pwa/02-pwa-back-navigation.md#AC-9
   it('should display error message when joining fails and allow retry', async () => {
     sessionStorage.clear();
     mockRouter = { navigate: vi.fn(async () => true) };
@@ -271,7 +275,7 @@ describe('JoinHouseholdComponent', () => {
 
     await waitFor(() => {
       expect(mockSyncEngine.joinHousehold).toHaveBeenCalledTimes(2);
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/']);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/'], { replaceUrl: true });
     });
   });
 });

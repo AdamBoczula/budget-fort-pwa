@@ -18,6 +18,8 @@ Szablon: [`adr-template.md`](./adr-template.md)
 | [ADR-005](./005-multi-user-household-data-model.md)         | Podział danych na gospodarstwa domowe (`householdId`) i reguły uprawnień w Firestore | accepted | 2026-11-14 |
 | [ADR-006](./006-pwa-update-and-maintenance-banner.md)       | Zarządzanie aktualizacjami PWA (`SwUpdate`) i komunikaty prac serwisowych            | accepted | 2026-11-15 |
 | [ADR-007](./007-household-invite-deep-link.md)              | Dołączanie do Gospodarstwa Domowego poprzez Deep Link (Invite Link)                  | accepted | 2026-11-16 |
+| [ADR-008](./008-pwa-back-navigation.md)                     | Obsługa przycisku Wstecz w PWA (nakładki, Opcja A zakładek, podwójne Wstecz)         | accepted | 2026-11-22 |
+| [ADR-008](./008-pwa-back-navigation.md)                     | Obsługa przycisku Wstecz w PWA (nakładki, Opcja A zakładek, podwójne Wstecz)         | accepted | 2026-11-22 |
 
 ## Statusy
 

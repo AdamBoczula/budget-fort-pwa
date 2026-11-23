@@ -1,5 +1,6 @@
 // spec: docs/specs/auth/01-firebase-authentication.md
 // spec: docs/specs/sync/03-household-invite-link.md
+// spec: docs/specs/pwa/02-pwa-back-navigation.md
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LoginComponent } from './login.component';
@@ -59,6 +60,7 @@ describe('LoginComponent', () => {
   });
 
   // covers: docs/specs/auth/01-firebase-authentication.md#AC-1
+  // covers: docs/specs/pwa/02-pwa-back-navigation.md#AC-9
   it('should call loginWithEmail and navigate to returnUrl on valid form submission', async () => {
     mockAuthService.loginWithEmail.mockResolvedValueOnce(undefined);
 
@@ -73,25 +75,27 @@ describe('LoginComponent', () => {
       email: 'user@example.com',
       password: 'mypassword',
     });
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/settings');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/settings', { replaceUrl: true });
   });
 
   // covers: docs/specs/auth/01-firebase-authentication.md#AC-4
+  // covers: docs/specs/pwa/02-pwa-back-navigation.md#AC-9
   it('should call loginWithGoogle and navigate on google sign in', async () => {
     mockAuthService.loginWithGoogle.mockResolvedValueOnce(undefined);
 
     await component.onGoogleSignIn();
 
     expect(mockAuthService.loginWithGoogle).toHaveBeenCalled();
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/settings');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/settings', { replaceUrl: true });
   });
 
   // covers: docs/specs/auth/01-firebase-authentication.md#AC-5
+  // covers: docs/specs/pwa/02-pwa-back-navigation.md#AC-9
   it('should call continueAsGuest and navigate on guest mode click', () => {
     component.onGuestMode();
 
     expect(mockAuthService.continueAsGuest).toHaveBeenCalled();
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/settings');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/settings', { replaceUrl: true });
   });
 
   // covers: docs/specs/sync/03-household-invite-link.md#AC-4

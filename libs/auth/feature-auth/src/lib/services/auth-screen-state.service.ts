@@ -1,4 +1,5 @@
 // spec: docs/specs/auth/01-firebase-authentication.md
+// spec: docs/specs/pwa/02-pwa-back-navigation.md
 
 import { inject, Injectable, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -35,7 +36,7 @@ export class AuthScreenStateService {
   async loginWithEmail(email: string, password: string): Promise<boolean> {
     try {
       await this.authService.loginWithEmail({ email, password });
-      await this.router.navigateByUrl(this.getReturnUrl());
+      await this.router.navigateByUrl(this.getReturnUrl(), { replaceUrl: true });
       return true;
     } catch {
       return false;
@@ -57,7 +58,7 @@ export class AuthScreenStateService {
   async loginWithGoogle(): Promise<boolean> {
     try {
       await this.authService.loginWithGoogle();
-      await this.router.navigateByUrl(this.getReturnUrl());
+      await this.router.navigateByUrl(this.getReturnUrl(), { replaceUrl: true });
       return true;
     } catch {
       return false;
@@ -66,6 +67,6 @@ export class AuthScreenStateService {
 
   continueAsGuest(): void {
     this.authService.continueAsGuest();
-    this.router.navigateByUrl(this.getReturnUrl());
+    this.router.navigateByUrl(this.getReturnUrl(), { replaceUrl: true });
   }
 }

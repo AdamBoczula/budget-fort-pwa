@@ -1,5 +1,6 @@
 // spec: docs/qa/2026-10-21-ui-ux-audit.md
 // spec: docs/specs/budget/poprawa-ux-ui-mvp.md
+// spec: docs/specs/pwa/02-pwa-back-navigation.md
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -104,7 +105,7 @@ export class TransactionHeaderToolbarComponent {
       await this.authService.logout();
     }
     if (this.router) {
-      await this.router.navigate(['/auth/login']);
+      await this.router.navigate(['/auth/login'], { replaceUrl: true });
     }
   }
 }

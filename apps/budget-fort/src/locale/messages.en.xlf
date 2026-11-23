@@ -735,6 +735,10 @@
         <source>Zamknij powiadomienie</source>
         <target>Close notification</target>
       </trans-unit>
+      <trans-unit id="pwa.back.pressAgainToExit" datatype="html">
+        <source>Naciśnij ponownie, aby wyjść</source>
+        <target>Press back again to exit</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

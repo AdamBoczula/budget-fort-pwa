@@ -1,4 +1,5 @@
 // spec: docs/specs/sync/03-household-invite-link.md
+// spec: docs/specs/pwa/02-pwa-back-navigation.md
 // uc: UC-2, UC-3
 
 import { Component, inject, OnInit, signal } from '@angular/core';
@@ -140,7 +141,7 @@ export class JoinHouseholdComponent implements OnInit {
       clearPendingInviteCode();
       this.status.set('success');
       this.snackBar.open('Należysz już do tego gospodarstwa domowego!', 'OK', { duration: 3000 });
-      await this.router.navigate(['/']);
+      await this.router.navigate(['/'], { replaceUrl: true });
       return;
     }
 
@@ -150,7 +151,7 @@ export class JoinHouseholdComponent implements OnInit {
       clearPendingInviteCode();
       this.status.set('success');
       this.snackBar.open('Pomyślnie dołączono do gospodarstwa domowego!', 'OK', { duration: 4000 });
-      await this.router.navigate(['/']);
+      await this.router.navigate(['/'], { replaceUrl: true });
     } catch (err) {
       this.status.set('error');
       const msg = err instanceof Error ? err.message : 'Nie udało się dołączyć do gospodarstwa.';
@@ -163,6 +164,6 @@ export class JoinHouseholdComponent implements OnInit {
   }
 
   async goToDashboard(): Promise<void> {
-    await this.router.navigate(['/']);
+    await this.router.navigate(['/'], { replaceUrl: true });
   }
 }
