@@ -74,7 +74,13 @@ describe('HomePageScreen', () => {
         providers: [
           { provide: CategoryService, useValue: mockCategoryService },
           { provide: BudgetService, useValue: { getBudget: () => Promise.resolve(undefined) } },
-          { provide: CategoryBudgetService, useValue: { getAll: () => Promise.resolve([]) } },
+          {
+            provide: CategoryBudgetService,
+            useValue: {
+              getAll: () => Promise.resolve([]),
+              getByMonth: () => Promise.resolve([]),
+            },
+          },
           {
             provide: TransactionState,
             useValue: createTransactionState({ loading: true, initialized: false }),
@@ -107,7 +113,13 @@ describe('HomePageScreen', () => {
         providers: [
           { provide: CategoryService, useValue: mockCategoryService },
           { provide: BudgetService, useValue: { getBudget: () => Promise.resolve(undefined) } },
-          { provide: CategoryBudgetService, useValue: { getAll: () => Promise.resolve([]) } },
+          {
+            provide: CategoryBudgetService,
+            useValue: {
+              getAll: () => Promise.resolve([]),
+              getByMonth: () => Promise.resolve([]),
+            },
+          },
           {
             provide: TransactionState,
             useValue: createTransactionState({ loading: false, initialized: true }),
@@ -147,7 +159,13 @@ describe('HomePageScreen', () => {
         providers: [
           { provide: CategoryService, useValue: mockCategoryService },
           { provide: BudgetService, useValue: { getBudget: () => Promise.resolve(undefined) } },
-          { provide: CategoryBudgetService, useValue: { getAll: () => Promise.resolve([]) } },
+          {
+            provide: CategoryBudgetService,
+            useValue: {
+              getAll: () => Promise.resolve([]),
+              getByMonth: () => Promise.resolve([]),
+            },
+          },
           { provide: TransactionState, useValue: createTransactionState({ error: 'Load failed' }) },
         ],
       }).compileComponents();
@@ -173,7 +191,13 @@ describe('HomePageScreen', () => {
         providers: [
           { provide: CategoryService, useValue: mockCategoryService },
           { provide: BudgetService, useValue: { getBudget: () => Promise.resolve(undefined) } },
-          { provide: CategoryBudgetService, useValue: { getAll: () => Promise.resolve([]) } },
+          {
+            provide: CategoryBudgetService,
+            useValue: {
+              getAll: () => Promise.resolve([]),
+              getByMonth: () => Promise.resolve([]),
+            },
+          },
           { provide: TransactionState, useValue: createTransactionState({}) },
         ],
       }).compileComponents();

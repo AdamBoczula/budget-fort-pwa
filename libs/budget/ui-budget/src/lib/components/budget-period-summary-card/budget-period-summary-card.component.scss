@@ -1,6 +1,14 @@
-// spec: docs/specs/budget/planowanie-budzetu.md
+// spec: docs/specs/budget/future-month-budget-planning.md
 
-.prev-month-card {
+:host {
+  display: block;
+}
+
+.period-summary-card {
+  margin-bottom: 0.75rem;
+  border-radius: 1rem !important;
+  border-color: var(--app-color-outline, rgb(148 163 184 / 0.22)) !important;
+
   &__header {
     display: flex;
     align-items: center;
@@ -36,6 +44,11 @@
     }
   }
 
+  &__progress {
+    display: block;
+    margin-bottom: 8px;
+  }
+
   &__totals {
     display: flex;
     flex-wrap: wrap;
@@ -56,6 +69,10 @@
       color: var(--mat-sys-tertiary, #2e7d32);
     }
 
+    &--warn {
+      color: #ff9800;
+    }
+
     &--over {
       color: var(--mat-sys-error, #d32f2f);
     }
@@ -70,6 +87,12 @@
   &__limit {
     font-size: 16px;
     font-weight: 400;
+    color: var(--mat-sys-on-surface-variant, #757575);
+  }
+
+  &__summary {
+    margin-top: 8px;
+    font-size: 13px;
     color: var(--mat-sys-on-surface-variant, #757575);
   }
 

@@ -179,6 +179,17 @@ export class BackupRestoreValidator {
           details: `Budżet #${i + 1} nie jest prawidłowym obiektem.`,
         };
       }
+      if (
+        b.month !== undefined &&
+        (typeof b.month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(b.month))
+      ) {
+        return {
+          isValid: false,
+          errorType: 'INVALID_DATA',
+          message: 'Błędne dane w pliku',
+          details: `Nieprawidłowe pole 'month' w budżecie #${i + 1}.`,
+        };
+      }
       if (typeof b.amount !== 'number' || Number.isNaN(b.amount) || b.amount < 0) {
         return {
           isValid: false,
@@ -198,6 +209,17 @@ export class BackupRestoreValidator {
           errorType: 'INVALID_DATA',
           message: 'Błędne dane w pliku',
           details: `Budżet kategorii #${i + 1} nie jest prawidłowym obiektem.`,
+        };
+      }
+      if (
+        cb.month !== undefined &&
+        (typeof cb.month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(cb.month))
+      ) {
+        return {
+          isValid: false,
+          errorType: 'INVALID_DATA',
+          message: 'Błędne dane w pliku',
+          details: `Nieprawidłowe pole 'month' w budżecie kategorii #${i + 1}.`,
         };
       }
       if (typeof cb.categoryId !== 'string' || !cb.categoryId.trim()) {

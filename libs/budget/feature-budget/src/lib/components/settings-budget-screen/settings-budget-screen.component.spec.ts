@@ -1,4 +1,5 @@
 // spec: docs/specs/budget/przeglad-historii-budzetu.md
+// spec: docs/specs/budget/future-month-budget-planning.md
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -7,7 +8,13 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { CategoryService, Category, TransactionService } from '@data-access-transaction';
-import { BudgetService, CategoryBudgetService } from '@data-access-budget';
+import {
+  BudgetService,
+  CategoryBudgetService,
+  formatMonthKey,
+  getCurrentMonthKey,
+  getMaxPlanningMonth,
+} from '@data-access-budget';
 import { SettingsBudgetScreenComponent } from './settings-budget-screen.component';
 import { BudgetAggregationService } from '../../services/budget-aggregation.service';
 import { BudgetState } from '../../services/budget-state';
@@ -72,6 +79,7 @@ describe('SettingsBudgetScreenComponent', () => {
 
   const mockCategoryBudgetService = {
     getAll: vi.fn().mockResolvedValue(MOCK_CATEGORY_BUDGETS),
+    getByMonth: vi.fn().mockResolvedValue(MOCK_CATEGORY_BUDGETS),
     save: vi.fn().mockResolvedValue(undefined),
     delete: vi.fn().mockResolvedValue(undefined),
     deleteByCategoryId: vi.fn().mockResolvedValue(undefined),
@@ -103,10 +111,10 @@ describe('SettingsBudgetScreenComponent', () => {
       updatedAt: '2026-10-01T00:00:00.000Z',
     });
     mockCategoryBudgetService.getAll.mockResolvedValue(categoryBudgets);
+    mockCategoryBudgetService.getByMonth.mockResolvedValue(categoryBudgets);
     mockCategoryService.getVisibleCategoriesAsync.mockResolvedValue(MOCK_EXPENSE_CATEGORIES);
     mockTransactionService.getTransactionsAsync.mockResolvedValue([]);
 
-    // Reset the dialog mock with a working return value that resolves immediately
     mockDialog.open.mockReturnValue({
       afterClosed: () => ({
         subscribe: (fn: (value: unknown) => void) => {
@@ -143,19 +151,30 @@ describe('SettingsBudgetScreenComponent', () => {
   }
 
   // covers: docs/specs/budget/przeglad-historii-budzetu.md#AC-1
-  it('should display current month overview card with total limits', async () => {
+  it('should display 4 composed sections and current month overview card with total limits', async () => {
     await setup();
 
-    const title = fixture.debugElement.query(By.css('.settings-budget__title'));
+    expect(fixture.debugElement.query(By.css('budget-period-selector'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('budget-overview-section'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('budget-category-limits-section'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('budget-sticky-save-bar'))).toBeTruthy();
+
+    const title = fixture.debugElement.query(By.css('.overview-section__title'));
     expect(title).toBeTruthy();
     expect(title.nativeElement.textContent).toContain('Budżet');
 
-    // Overall budget should be sum of category limits: 1500 + 500 = 2000
     const agg = TestBed.inject(BudgetAggregationService);
     expect(agg.overallBudget()).toBe(2000);
+    expect(fixture.componentInstance.state.selectedPeriodSpent()).toBe(0);
+  });
 
-    // Selected period spent should be 0 (no transactions provided)
-    expect(fixture.componentInstance.selectedPeriodSpent()).toBe(0);
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-2
+  it('should NOT render budget-quick-actions / Dodaj transakcję on the budget screen', async () => {
+    await setup();
+
+    expect(fixture.debugElement.queryAll(By.css('budget-quick-actions')).length).toBe(0);
+    const text = fixture.debugElement.nativeElement.textContent ?? '';
+    expect(text).not.toContain('Dodaj transakcję');
   });
 
   // covers: docs/qa/2026-10-21-ui-ux-audit.md — UI-04: filter income categories
@@ -200,7 +219,6 @@ describe('SettingsBudgetScreenComponent', () => {
 
     await setup();
 
-    // Only expense categories should appear
     const categoryCards = fixture.debugElement.queryAll(By.css('budget-category-card'));
     expect(categoryCards.length).toBe(2);
 
@@ -212,10 +230,8 @@ describe('SettingsBudgetScreenComponent', () => {
 
   // covers: docs/qa/2026-10-21-ui-ux-audit.md — UI-04: backward compat (missing transactionType = expense)
   it('should treat categories without transactionType as expense', async () => {
-    // MOCK_EXPENSE_CATEGORIES already lack transactionType
     await setup();
 
-    // All categories should appear (treated as expense)
     const categoryCards = fixture.debugElement.queryAll(By.css('budget-category-card'));
     expect(categoryCards.length).toBe(2);
 
@@ -225,185 +241,137 @@ describe('SettingsBudgetScreenComponent', () => {
   });
 
   // covers: docs/specs/budget/przeglad-historii-budzetu.md#AC-2
-  it('should display list of expense categories with limit fields', async () => {
+  it('should hide category limits and sticky save bar in historical month read-only mode', async () => {
     await setup();
 
-    const sectionTitle = fixture.debugElement.query(By.css('.settings-budget__section-title'));
-    expect(sectionTitle).toBeTruthy();
-    expect(sectionTitle.nativeElement.textContent).toContain('Limity kategorii');
+    fixture.componentInstance.state.goToPrevious();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
 
-    // Category cards are now child components rendered inside mat-card
-    const categoryCards = fixture.debugElement.queryAll(By.css('budget-category-card'));
-    expect(categoryCards.length).toBe(2);
-
-    // Check that the labels contain correct names (text rendered inside child)
-    const labelTexts = fixture.debugElement.nativeElement.textContent ?? '';
-    expect(labelTexts).toContain('Jedzenie');
-    expect(labelTexts).toContain('Transport');
-
-    // Input fields are inside child components
-    const inputs = fixture.debugElement.queryAll(
-      By.css('budget-category-card input[type="number"]'),
-    );
-    expect(inputs.length).toBe(2);
+    expect(fixture.debugElement.query(By.css('budget-overview-section'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('budget-category-limits-section'))).toBeNull();
+    expect(fixture.debugElement.query(By.css('budget-sticky-save-bar'))).toBeNull();
   });
 
   // covers: docs/specs/budget/planowanie-budzetu.md#AC-1
   it('should save category limits when clicking Zapisz', async () => {
     await setup();
+    const curMonthKey = getCurrentMonthKey();
 
     await fixture.componentInstance.onSave();
     await fixture.whenStable();
     await fixture.whenStable();
 
-    expect(mockBudgetService.saveBudget).toHaveBeenCalledWith(2000);
-    expect(mockCategoryBudgetService.save).toHaveBeenCalledWith('1', 'Jedzenie', 1500);
-    expect(mockCategoryBudgetService.save).toHaveBeenCalledWith('2', 'Transport', 500);
+    expect(mockBudgetService.saveBudget).toHaveBeenCalledWith(2000, curMonthKey);
+    expect(mockCategoryBudgetService.save).toHaveBeenCalledWith('1', 'Jedzenie', 1500, curMonthKey);
+    expect(mockCategoryBudgetService.save).toHaveBeenCalledWith('2', 'Transport', 500, curMonthKey);
     expect(mockBudgetState.reload).toHaveBeenCalled();
   });
 
   // covers: docs/specs/budget/planowanie-budzetu.md#AC-10
   it('should delete category limit when field cleared and saved', async () => {
     await setup();
+    const curMonthKey = getCurrentMonthKey();
 
-    fixture.componentInstance.getCategoryControl('2').setValue(0);
+    fixture.componentInstance.state.getCategoryControl('2').setValue(0);
     fixture.detectChanges();
 
     await fixture.componentInstance.onSave();
     await fixture.whenStable();
     await fixture.whenStable();
 
-    expect(mockCategoryBudgetService.deleteByCategoryId).toHaveBeenCalledWith('2');
+    expect(mockCategoryBudgetService.deleteByCategoryId).toHaveBeenCalledWith('2', curMonthKey);
   });
 
   // covers: docs/specs/budget/planowanie-budzetu.md#UC-4
   it('should update category limit and save', async () => {
     await setup();
+    const curMonthKey = getCurrentMonthKey();
 
-    fixture.componentInstance.getCategoryControl('2').setValue(800);
+    fixture.componentInstance.state.getCategoryControl('2').setValue(800);
     fixture.detectChanges();
 
     await fixture.componentInstance.onSave();
     await fixture.whenStable();
     await fixture.whenStable();
 
-    expect(mockCategoryBudgetService.save).toHaveBeenCalledWith('2', 'Transport', 800);
-  });
-
-  // covers: docs/specs/budget/planowanie-budzetu.md — quick actions
-  it('should display quick action links when on current month', async () => {
-    await setup();
-
-    const quickActions = fixture.debugElement.queryAll(By.css('budget-quick-actions'));
-    expect(quickActions.length).toBe(1);
-
-    const actionTexts = fixture.debugElement.nativeElement.textContent ?? '';
-    expect(actionTexts).toContain('Dodaj transakcję');
-    expect(actionTexts).toContain('Dashboard');
+    expect(mockCategoryBudgetService.save).toHaveBeenCalledWith('2', 'Transport', 800, curMonthKey);
   });
 
   // covers: docs/specs/budget/planowanie-budzetu.md — copy limits
   it('should copy limits from previous month', async () => {
-    // Provide transactions in the previous month to trigger previousMonthSummary
     const now = new Date();
     const prevYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
     const prevMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
     const prevMonthDate = `${prevYear}-${String(prevMonth + 1).padStart(2, '0')}-15T12:00:00.000Z`;
 
     mockTransactionService.getTransactionsAsync.mockResolvedValue([
-      { id: 'tx1', amount: -300, categoryId: '1', date: prevMonthDate } as any,
-      { id: 'tx2', amount: -450, categoryId: '2', date: prevMonthDate } as any,
+      { id: 'tx1', amount: -300, categoryId: '1', date: prevMonthDate } as never,
+      { id: 'tx2', amount: -450, categoryId: '2', date: prevMonthDate } as never,
     ]);
 
     await setup();
 
-    // First clear all limits
-    fixture.componentInstance.getCategoryControl('1').setValue(0);
-    fixture.componentInstance.getCategoryControl('2').setValue(0);
+    fixture.componentInstance.state.getCategoryControl('1').setValue(0);
+    fixture.componentInstance.state.getCategoryControl('2').setValue(0);
     fixture.detectChanges();
 
     const agg = TestBed.inject(BudgetAggregationService);
     expect(agg.overallBudget()).toBe(0);
 
-    // Copy from previous month (limits come from categoryBudgets = 1500 and 500)
-    fixture.componentInstance.copyLimitsFromPreviousMonth();
+    fixture.componentInstance.state.copyLimitsFromPreviousMonth();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.getCategoryControl('1').value).toBe(1500);
-    expect(fixture.componentInstance.getCategoryControl('2').value).toBe(500);
+    expect(fixture.componentInstance.state.getCategoryControl('1').value).toBe(1500);
+    expect(fixture.componentInstance.state.getCategoryControl('2').value).toBe(500);
   });
 
   // covers: docs/specs/budget/planowanie-budzetu.md — validation
-  it('should show validation error for negative limit', async () => {
+  it('should show validation error for negative limit and skip save when invalid', async () => {
     await setup();
 
-    const control = fixture.componentInstance.getCategoryControl('1');
+    mockBudgetService.saveBudget.mockClear();
+    mockCategoryBudgetService.save.mockClear();
+
+    const control = fixture.componentInstance.state.getCategoryControl('1');
     control.setValue(-100);
     control.markAsTouched();
     fixture.detectChanges();
 
     expect(control.hasError('min')).toBe(true);
-    expect(control.invalid).toBe(true);
-    expect(fixture.componentInstance.categoryForm.invalid).toBe(true);
-  });
-
-  // covers: docs/specs/budget/planowanie-budzetu.md — validation
-  it('should not save when form is invalid', async () => {
-    await setup();
-
-    // Reset mocks to ignore calls from loadData()
-    mockBudgetService.saveBudget.mockClear();
-    mockCategoryBudgetService.save.mockClear();
-
-    const control = fixture.componentInstance.getCategoryControl('1');
-    control.setValue(-50);
-    fixture.detectChanges();
+    expect(fixture.componentInstance.state.categoryForm.invalid).toBe(true);
 
     await fixture.componentInstance.onSave();
     await fixture.whenStable();
 
-    // Form was invalid, so saveBudget should not have been called by onSave
     expect(mockBudgetService.saveBudget).not.toHaveBeenCalled();
     expect(mockCategoryBudgetService.save).not.toHaveBeenCalled();
   });
 
   // covers: docs/qa/2026-10-21-ui-ux-audit.md — UI-03: category edit dialog
-  it('should open edit dialog when calling editCategory', async () => {
+  it('should open edit dialog when calling editCategory or clicking edit button', async () => {
     await setup();
 
-    // Call editCategory directly on component instance
     await fixture.componentInstance.editCategory(MOCK_EXPENSE_CATEGORIES[0]);
-
-    // Verify dialog was opened with correct data
     expect(mockDialog.open).toHaveBeenCalledWith(
       CategoryEditDialogComponent,
       expect.objectContaining({
         data: { category: MOCK_EXPENSE_CATEGORIES[0] },
       }),
     );
-  });
-
-  // covers: docs/qa/2026-10-21-ui-ux-audit.md — UI-03: category edit button
-  it('should render edit button on each category card and not make the whole card a button', async () => {
-    await setup();
-
-    const clickableCards = fixture.debugElement.queryAll(
-      By.css('.settings-budget__card--clickable'),
-    );
-    expect(clickableCards.length).toBe(0);
 
     const editButtons = fixture.debugElement.queryAll(
       By.css('budget-category-card .category-card__edit-btn'),
     );
     expect(editButtons.length).toBe(2);
-
-    editButtons[0].nativeElement.click();
+    editButtons[1].nativeElement.click();
     fixture.detectChanges();
 
     expect(mockDialog.open).toHaveBeenCalledWith(
       CategoryEditDialogComponent,
       expect.objectContaining({
-        data: { category: MOCK_EXPENSE_CATEGORIES[0] },
+        data: { category: MOCK_EXPENSE_CATEGORIES[1] },
       }),
     );
   });
@@ -423,18 +391,113 @@ describe('SettingsBudgetScreenComponent', () => {
     expect(mockDialog.open).not.toHaveBeenCalled();
   });
 
-  // covers: docs/specs/budget/planowanie-budzetu.md#AC-2
-  it('should not update previous month limit when typing a new limit in the form', async () => {
-    await setup([]);
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-1
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-2
+  it('should allow navigating strictly +1 month ahead in edit mode and disable next arrow beyond +1', async () => {
+    await setup();
+    const state = fixture.componentInstance.state;
+    const max = getMaxPlanningMonth();
 
-    const agg = TestBed.inject(BudgetAggregationService);
-    expect(agg.categorySpendingMap().get('1')?.limit).toBe(0);
+    expect(state.canGoNext()).toBe(true);
+    expect(state.isCurrentPeriod()).toBe(true);
+    expect(state.isEditablePeriod()).toBe(true);
 
-    fixture.componentInstance.getCategoryControl('1').setValue(1200);
+    state.goToNext();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(agg.overallBudget()).toBe(1200);
-    expect(agg.categorySpendingMap().get('1')?.limit).toBe(0);
-    expect(agg.previousMonthSummary()?.budgetLimit).toBe(0);
+    expect(state.selectedYear()).toBe(max.year);
+    expect(state.selectedMonth()).toBe(max.month);
+    expect(state.canGoNext()).toBe(false);
+    expect(state.isFuturePeriod()).toBe(true);
+    expect(state.isEditablePeriod()).toBe(true);
+
+    expect(fixture.debugElement.queryAll(By.css('budget-category-card')).length).toBe(2);
+    expect(
+      fixture.debugElement.query(By.css('[data-testid="budget-sticky-summary"]')),
+    ).toBeTruthy();
+
+    state.goToNext();
+    expect(state.selectedYear()).toBe(max.year);
+    expect(state.selectedMonth()).toBe(max.month);
+  });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-3
+  it('should load and save limits independently per month without overwriting current month', async () => {
+    const curKey = getCurrentMonthKey();
+    const max = getMaxPlanningMonth();
+    const nextKey = formatMonthKey(max.year, max.month);
+
+    const store: Record<string, typeof MOCK_CATEGORY_BUDGETS> = {
+      [curKey]: [...MOCK_CATEGORY_BUDGETS],
+      [nextKey]: [],
+    };
+
+    await setup();
+    mockCategoryBudgetService.getByMonth.mockImplementation(
+      async (month: string) => store[month] ?? [],
+    );
+    mockCategoryBudgetService.save.mockImplementation(
+      async (catId: string, catName: string, amount: number, month?: string) => {
+        const key = month ?? curKey;
+        const list = (store[key] = store[key] ?? []);
+        const idx = list.findIndex((item) => item.categoryId === catId);
+        const record = {
+          id: idx >= 0 ? list[idx].id : list.length + 1,
+          categoryId: catId,
+          categoryName: catName,
+          amount,
+          updatedAt: '2026-12-01T00:00:00.000Z',
+        };
+        if (idx >= 0) {
+          list[idx] = record;
+        } else {
+          list.push(record);
+        }
+      },
+    );
+
+    const state = fixture.componentInstance.state;
+    state.goToNext();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(state.getCategoryControl('1').value).toBe(0);
+    state.getCategoryControl('1').setValue(3000);
+    fixture.detectChanges();
+
+    await fixture.componentInstance.onSave();
+    await fixture.whenStable();
+    await fixture.whenStable();
+
+    expect(mockBudgetService.saveBudget).toHaveBeenCalledWith(3000, nextKey);
+    expect(mockCategoryBudgetService.save).toHaveBeenCalledWith('1', 'Jedzenie', 3000, nextKey);
+
+    state.goToPrevious();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(state.getCategoryControl('1').value).toBe(1500);
+    expect(state.getCategoryControl('2').value).toBe(500);
+  });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-6
+  it('should render sticky overall budget total and update live when category limits change', async () => {
+    await setup();
+
+    const stickyTotal = fixture.debugElement.query(By.css('[data-testid="sticky-overall-budget"]'));
+    expect(stickyTotal).toBeTruthy();
+    expect(stickyTotal.nativeElement.textContent).toMatch(/2\s*000/);
+
+    fixture.componentInstance.state.getCategoryControl('1').setValue(2500);
+    fixture.detectChanges();
+
+    expect(stickyTotal.nativeElement.textContent).toMatch(/3\s*000/);
   });
 });

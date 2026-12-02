@@ -30,13 +30,15 @@ export interface BackupSubcategory {
 }
 
 export interface BackupBudget {
-  id: number;
+  id: number | string;
+  month?: string;
   amount: number;
   updatedAt: string;
 }
 
 export interface BackupCategoryBudget {
-  id?: number;
+  id?: number | string;
+  month?: string;
   categoryId: string;
   categoryName?: string;
   amount: number;

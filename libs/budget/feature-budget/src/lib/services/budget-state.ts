@@ -1,7 +1,8 @@
 // spec: docs/specs/budget/planowanie-budzetu.md
+// spec: docs/specs/budget/future-month-budget-planning.md
 
 import { computed, inject, resource, Service, signal } from '@angular/core';
-import { BudgetService, CategoryBudgetService } from '@data-access-budget';
+import { BudgetService, CategoryBudgetService, getCurrentMonthKey } from '@data-access-budget';
 import type { Budget } from '@data-access-budget';
 import type { CategoryBudget } from '@data-access-budget';
 import { TransactionService } from '@data-access-transaction';
@@ -51,16 +52,16 @@ export class BudgetState {
     loader: async () => this.transactionService.getTransactionsAsync(),
   });
 
-  /** Budget resource — lazy loaded from IndexedDB. */
+  /** Budget resource — lazy loaded from IndexedDB for current calendar month. */
   private readonly budgetResource = resource<Budget | undefined, number>({
     params: () => this.dataVersion(),
-    loader: async () => this.budgetService.getBudget(),
+    loader: async () => this.budgetService.getBudget(getCurrentMonthKey()),
   });
 
-  /** Category budgets resource — lazy loaded from IndexedDB. */
+  /** Category budgets resource — lazy loaded from IndexedDB for current calendar month. */
   private readonly categoryBudgetsResource = resource<CategoryBudget[], number>({
     params: () => this.dataVersion(),
-    loader: async () => this.categoryBudgetService.getAll(),
+    loader: async () => this.categoryBudgetService.getByMonth(getCurrentMonthKey()),
   });
 
   /** All transactions. */

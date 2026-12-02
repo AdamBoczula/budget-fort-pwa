@@ -3,7 +3,7 @@
 
 import { computed, Service, signal, inject } from '@angular/core';
 import type { Transaction, Category } from '@data-access-transaction';
-import { getPreviousMonth, isInMonth } from '@ui-budget';
+import { capitalizeFirst, getPreviousMonth, isInMonth } from '@ui-budget';
 import type { CategoryBudget } from '@data-access-budget';
 import { CurrencyService } from '@currency';
 
@@ -48,6 +48,7 @@ export class BudgetAggregationService {
   readonly transactions = signal<Transaction[]>([]);
   readonly categories = signal<Category[]>([]);
   readonly categoryBudgets = signal<CategoryBudget[]>([]);
+  readonly previousPeriodCategoryBudgets = signal<CategoryBudget[] | null>(null);
   readonly formVersion = signal(0);
   readonly currentMonthSpent = signal(0);
 
@@ -143,7 +144,7 @@ export class BudgetAggregationService {
       month: 'long',
       year: 'numeric',
     });
-    return label.charAt(0).toUpperCase() + label.slice(1);
+    return capitalizeFirst(label);
   }
 
   /** Filter transactions for a specific period. */
@@ -168,6 +169,7 @@ export class BudgetAggregationService {
     year: number,
     month: number,
     mode: 'month' | 'year',
+    budgetsOverride?: CategoryBudget[],
   ): PreviousMonthSummary | null {
     const categories = this.categories();
     if (categories.length === 0) {
@@ -179,7 +181,7 @@ export class BudgetAggregationService {
 
     const monthLabel = this.getMonthLabel(year, month, mode);
 
-    const budgets = this.categoryBudgets();
+    const budgets = budgetsOverride ?? this.categoryBudgets();
     const budgetByCategory: Record<string, number> = {};
     for (const cb of budgets) {
       budgetByCategory[String(cb.categoryId)] = cb.amount;
@@ -228,20 +230,30 @@ export class BudgetAggregationService {
     const prevDate = getPreviousMonth();
     const prevYear = prevDate.getFullYear();
     const prevMonth = prevDate.getMonth();
-    return this.buildSummary(prevYear, prevMonth, 'month');
+    return this.buildSummary(
+      prevYear,
+      prevMonth,
+      'month',
+      this.previousPeriodCategoryBudgets() ?? undefined,
+    );
   });
 
   /** Summary for the period before the selected period. */
   readonly selectedPreviousPeriodSummary = computed<PreviousMonthSummary | null>(() => {
     const period = this.selectedPeriod();
     const prev = this.getPreviousPeriod(period.year, period.month, period.mode);
-    return this.buildSummary(prev.year, prev.month, period.mode);
+    return this.buildSummary(
+      prev.year,
+      prev.month,
+      period.mode,
+      this.previousPeriodCategoryBudgets() ?? undefined,
+    );
   });
 
-  /** O(1) lookup for previous month category spending. */
+  /** O(1) lookup for previous period category spending relative to selected period. */
   readonly categorySpendingMap = computed(() => {
     const map = new Map<string, CategorySpendingSummary>();
-    for (const c of this.previousMonthSummary()?.categorySummaries ?? []) {
+    for (const c of this.selectedPreviousPeriodSummary()?.categorySummaries ?? []) {
       map.set(c.categoryId, c);
     }
     return map;

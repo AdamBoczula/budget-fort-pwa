@@ -67,39 +67,38 @@ describe('BudgetState', () => {
     const txs = options?.transactions ?? currentMonthExpenseTransactions();
 
     const mockBudgetService = {
-      getBudget: vi
-        .fn()
-        .mockResolvedValue(
-          options?.noBudget
-            ? undefined
-            : {
-                id: 1,
-                amount: options?.budgetAmount ?? 5000,
-                updatedAt: '2026-10-01T00:00:00.000Z',
-              },
-        ),
+      getBudget: vi.fn().mockResolvedValue(
+        options?.noBudget
+          ? undefined
+          : {
+              id: 1,
+              amount: options?.budgetAmount ?? 5000,
+              updatedAt: '2026-10-01T00:00:00.000Z',
+            },
+      ),
       saveBudget: vi.fn(),
     };
 
+    const defaultCategoryBudgets = options?.categoryBudgets ?? [
+      {
+        id: 1,
+        categoryId: '1',
+        categoryName: 'Jedzenie',
+        amount: 1500,
+        updatedAt: '2026-10-01T00:00:00.000Z',
+      },
+      {
+        id: 2,
+        categoryId: '2',
+        categoryName: 'Transport',
+        amount: 500,
+        updatedAt: '2026-10-01T00:00:00.000Z',
+      },
+    ];
+
     const mockCategoryBudgetService = {
-      getAll: vi.fn().mockResolvedValue(
-        options?.categoryBudgets ?? [
-          {
-            id: 1,
-            categoryId: '1',
-            categoryName: 'Jedzenie',
-            amount: 1500,
-            updatedAt: '2026-10-01T00:00:00.000Z',
-          },
-          {
-            id: 2,
-            categoryId: '2',
-            categoryName: 'Transport',
-            amount: 500,
-            updatedAt: '2026-10-01T00:00:00.000Z',
-          },
-        ],
-      ),
+      getAll: vi.fn().mockResolvedValue(defaultCategoryBudgets),
+      getByMonth: vi.fn().mockResolvedValue(defaultCategoryBudgets),
       save: vi.fn(),
       delete: vi.fn(),
       deleteByCategoryId: vi.fn(),

@@ -1,0 +1,29 @@
+// spec: docs/specs/budget/future-month-budget-planning.md
+
+.category-limits-section {
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin: 1rem 0 0.5rem;
+  }
+
+  &__title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  &__card {
+    margin-bottom: 0.75rem;
+    border-radius: 1rem !important;
+    border-color: var(--app-color-outline, rgb(148 163 184 / 0.22)) !important;
+  }
+
+  &__empty {
+    color: var(--mat-sys-on-surface-variant, #666666);
+    font-style: italic;
+  }
+}

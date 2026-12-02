@@ -24,7 +24,7 @@ function createMockTable() {
   });
 
   return {
-    get: vi.fn(async (id: number) => store.find((cb) => cb.id === id) ?? undefined),
+    get: vi.fn(async (id: number | string) => store.find((cb) => cb.id === id) ?? undefined),
     put: vi.fn(async (item: CategoryBudget) => {
       if (item.id === undefined) {
         throw new Error('DataError: Evaluating the object store key path did not yield a value.');
@@ -37,7 +37,7 @@ function createMockTable() {
       }
       return item.id;
     }),
-    delete: vi.fn(async (id: number) => {
+    delete: vi.fn(async (id: number | string) => {
       const idx = store.findIndex((cb) => cb.id === id);
       if (idx >= 0) {
         store.splice(idx, 1);
@@ -126,5 +126,41 @@ describe('CategoryBudgetService', () => {
 
     await service.deleteByCategoryId('cat-fun');
     expect(mockTable._store.length).toBe(0);
+  });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-3
+  it('should save, retrieve, and delete month-scoped category budgets independently', async () => {
+    await service.save('cat-1', 'Jedzenie', 1500, '2026-12');
+    await service.save('cat-1', 'Jedzenie', 2200, '2027-01');
+
+    const dec = await service.getByMonth('2026-12');
+    const jan = await service.getByMonth('2027-01');
+
+    expect(dec.length).toBe(1);
+    expect(dec[0].amount).toBe(1500);
+    expect(jan.length).toBe(1);
+    expect(jan[0].id).toBe('2027-01_cat-1');
+    expect(jan[0].amount).toBe(2200);
+
+    await service.deleteByCategoryId('cat-1', '2027-01');
+    expect((await service.getByMonth('2026-12')).length).toBe(1);
+    expect((await service.getByMonth('2027-01')).length).toBe(0);
+  });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-5
+  it('should fall back to legacy unscoped limits for current month only when no monthly records exist', async () => {
+    await service.save('cat-1', 'Jedzenie', 1500);
+    const now = new Date();
+    const curKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const nextYear = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+    const nextMonth = now.getMonth() === 11 ? 0 : now.getMonth() + 1;
+    const nextKey = `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}`;
+
+    const currentLimits = await service.getByMonth(curKey);
+    const nextLimits = await service.getByMonth(nextKey);
+
+    expect(currentLimits.length).toBe(1);
+    expect(currentLimits[0].amount).toBe(1500);
+    expect(nextLimits).toEqual([]);
   });
 });

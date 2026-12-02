@@ -1,7 +1,8 @@
 // spec: docs/specs/budget/redesign-home-minimalist.md
+// spec: docs/specs/budget/future-month-budget-planning.md
 
 import { Component, computed, inject, LOCALE_ID, resource } from '@angular/core';
-import { BudgetService, CategoryBudgetService } from '@data-access-budget';
+import { BudgetService, CategoryBudgetService, getCurrentMonthKey } from '@data-access-budget';
 import { CurrencyService } from '@currency';
 import { TransactionState } from '../../service/transaction-state/transaction-state';
 import { roundHalfUp } from '../../service/dashboard-utils/money-utils';
@@ -48,14 +49,15 @@ export class HomeScreenHeroComponent {
   private readonly categoryBudgetService = inject(CategoryBudgetService);
   private readonly localeId = inject(LOCALE_ID);
 
-  /** Monthly limit: overall budget, or sum of category limits as a fallback. */
+  /** Monthly limit: overall budget for current month, or sum of category limits as a fallback. */
   private readonly limitResource = resource({
     loader: async () => {
-      const budget = await this.budgetService.getBudget();
+      const monthKey = getCurrentMonthKey();
+      const budget = await this.budgetService.getBudget(monthKey);
       if (budget && budget.amount > 0) {
         return budget.amount;
       }
-      const categoryBudgets = await this.categoryBudgetService.getAll();
+      const categoryBudgets = await this.categoryBudgetService.getByMonth(monthKey);
       return categoryBudgets.reduce((sum, cb) => sum + Math.max(0, cb.amount), 0);
     },
   });

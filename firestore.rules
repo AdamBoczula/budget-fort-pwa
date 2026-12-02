@@ -79,6 +79,7 @@ service cloud.firestore {
     //
     //    - budget / budgets:
     //        id: string or number (required)
+    //        month: string (optional, YYYY-MM)
     //        amount: number (required if !isDeleted, >= 0)
     //        householdId: string (optional, 1..128)
     //        updatedAt: string (required, 10..50)
@@ -87,6 +88,7 @@ service cloud.firestore {
     //
     //    - categoryBudget / categoryBudgets:
     //        id: string or number (optional, <= 128)
+    //        month: string (optional, YYYY-MM)
     //        categoryId: string (required if !isDeleted, 1..128)
     //        categoryName: string (required if !isDeleted, 1..100)
     //        amount: number (required if !isDeleted, >= 0)
@@ -229,20 +231,22 @@ service cloud.firestore {
     }
 
     function isValidBudget(data) {
-      return data.keys().hasOnly(['id', 'amount', 'householdId', 'updatedAt', 'isDeleted', 'deletedAt']) &&
+      return data.keys().hasOnly(['id', 'month', 'amount', 'householdId', 'updatedAt', 'isDeleted', 'deletedAt']) &&
              isValidUpdatedAt(data) &&
              isValidSoftDelete(data) &&
              ((data.id is string && data.id.size() > 0 && data.id.size() <= 128) || data.id is number) &&
+             (!('month' in data) || (data.month is string && data.month.matches('^\\d{4}-(0[1-9]|1[0-2])$'))) &&
              (!('amount' in data) || (data.amount is number && data.amount >= 0 && data.amount <= 1000000000)) &&
              isValidOptionalString(data, 'householdId', 1, 128) &&
              (data.get('isDeleted', false) == true || data.keys().hasAll(['id', 'amount', 'updatedAt']));
     }
 
     function isValidCategoryBudget(data) {
-      return data.keys().hasOnly(['id', 'categoryId', 'categoryName', 'amount', 'householdId', 'updatedAt', 'isDeleted', 'deletedAt']) &&
+      return data.keys().hasOnly(['id', 'month', 'categoryId', 'categoryName', 'amount', 'householdId', 'updatedAt', 'isDeleted', 'deletedAt']) &&
              isValidUpdatedAt(data) &&
              isValidSoftDelete(data) &&
              (!('id' in data) || (data.id is string && data.id.size() <= 128) || data.id is number) &&
+             (!('month' in data) || (data.month is string && data.month.matches('^\\d{4}-(0[1-9]|1[0-2])$'))) &&
              (!('categoryId' in data) || (data.categoryId is string && data.categoryId.size() > 0 && data.categoryId.size() <= 128)) &&
              (!('categoryName' in data) || (data.categoryName is string && data.categoryName.size() > 0 && data.categoryName.size() <= 100)) &&
              (!('amount' in data) || (data.amount is number && data.amount >= 0 && data.amount <= 1000000000)) &&

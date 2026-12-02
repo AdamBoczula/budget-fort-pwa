@@ -8,7 +8,7 @@ import type { Budget } from '../model/budget.type';
 function createMockTable() {
   const store: Budget[] = [];
   return {
-    get: vi.fn(async (id: number) => store.find((b) => b.id === id) ?? undefined),
+    get: vi.fn(async (id: number | string) => store.find((b) => b.id === id) ?? undefined),
     put: vi.fn(async (item: Budget) => {
       const idx = store.findIndex((b) => b.id === item.id);
       if (idx >= 0) {
@@ -18,6 +18,7 @@ function createMockTable() {
       }
       return item.id;
     }),
+    toArray: vi.fn(async () => [...store]),
     _store: store,
   } satisfies Record<string, unknown>;
 }
@@ -96,5 +97,50 @@ describe('BudgetService', () => {
 
     const budget = mockTable._store[0];
     expect(budget.amount).toBe(1234.56);
+  });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-3
+  it('should save and retrieve month-scoped budgets independently from legacy singleton', async () => {
+    await service.saveBudget(4000);
+    await service.saveBudget(5500, '2027-01');
+
+    const legacy = await service.getBudget();
+    const jan = await service.getBudget('2027-01');
+
+    expect(legacy?.amount).toBe(4000);
+    expect(jan?.id).toBe('2027-01');
+    expect(jan?.month).toBe('2027-01');
+    expect(jan?.amount).toBe(5500);
+  });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-5
+  it('should fall back to legacy singleton for current month when no monthly record exists', async () => {
+    await service.saveBudget(4200);
+    const now = new Date();
+    const curKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+    const result = await service.getBudget(curKey);
+    expect(result?.amount).toBe(4200);
+  });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-3
+  it('should not fall back to legacy singleton for unplanned future month', async () => {
+    await service.saveBudget(4200);
+    const now = new Date();
+    const nextYear = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+    const nextMonth = now.getMonth() === 11 ? 0 : now.getMonth() + 1;
+    const nextKey = `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}`;
+
+    const result = await service.getBudget(nextKey);
+    expect(result).toBeUndefined();
+  });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-5
+  it('should not leak legacy singleton into a later month when an earlier monthly budget exists', async () => {
+    await service.saveBudget(4200);
+    await service.saveBudget(3500, '2026-01');
+
+    const feb = await service.getBudget('2026-02');
+    expect(feb).toBeUndefined();
   });
 });

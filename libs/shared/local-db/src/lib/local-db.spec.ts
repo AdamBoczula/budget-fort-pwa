@@ -17,8 +17,9 @@ describe('LocalDbService', () => {
   // covers: docs/specs/sync/01-firestore-sync.md#AC-6
   // covers: docs/specs/transaction/recurring-transactions.md#AC-2
   // covers: docs/specs/sync/02-multi-user-household.md#AC-1
-  it('should be configured with version 7', () => {
-    expect(BUDGET_FORT_DB_VERSION).toBe(7);
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-3
+  it('should be configured with version 8', () => {
+    expect(BUDGET_FORT_DB_VERSION).toBe(8);
   });
 
   // covers: docs/specs/sync/01-firestore-sync.md#AC-6
@@ -45,17 +46,21 @@ describe('LocalDbService', () => {
   // covers: docs/specs/budget/planowanie-budzetu.md#AC-1
   // covers: docs/specs/sync/01-firestore-sync.md#AC-6
   // covers: docs/specs/sync/02-multi-user-household.md#AC-2
-  it('should include budget store with "id,householdId,updatedAt,isDeleted" indexes', () => {
-    expect(BUDGET_FORT_DB_STORES[BUDGET_DB_TOKEN]).toEqual('id,householdId,updatedAt,isDeleted');
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-3
+  it('should include budget store with "id,month,householdId,updatedAt,isDeleted" indexes', () => {
+    expect(BUDGET_FORT_DB_STORES[BUDGET_DB_TOKEN]).toEqual(
+      'id,month,householdId,updatedAt,isDeleted',
+    );
   });
 
   // covers: docs/specs/budget/planowanie-budzetu.md#AC-2
   // covers: docs/specs/budget/planowanie-budzetu.md#AC-11
   // covers: docs/specs/sync/01-firestore-sync.md#AC-6
   // covers: docs/specs/sync/02-multi-user-household.md#AC-2
-  it('should include categoryBudget store with "id,categoryId,householdId,updatedAt,isDeleted" indexes', () => {
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-3
+  it('should include categoryBudget store with "id,categoryId,month,householdId,updatedAt,isDeleted" indexes', () => {
     expect(BUDGET_FORT_DB_STORES[CATEGORY_BUDGET_DB_TOKEN]).toEqual(
-      'id,categoryId,householdId,updatedAt,isDeleted',
+      'id,categoryId,month,householdId,updatedAt,isDeleted',
     );
   });
 

@@ -1,8 +1,10 @@
 // spec: docs/specs/budget/przeglad-historii-budzetu.md
-// Tests for budget history browsing (DashboardPeriodSelector, read-only mode for past periods)
+// spec: docs/specs/budget/future-month-budget-planning.md
+// Tests for budget history browsing, +1 month planning, and sticky total summary
 
 import { test, expect } from '@playwright/test';
 import { setGuestMode } from './utils/auth-e2e-utils';
+import { clearBudgetData } from './utils/seed-budget';
 
 test.describe('Budget History – period selector and read-only mode', () => {
   test.beforeEach(async ({ page }) => {
@@ -66,7 +68,7 @@ test.describe('Budget History – period selector and read-only mode', () => {
     });
 
     // But the spending card should still be visible
-    await expect(page.locator('budget-current-month-card')).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('budget-period-summary-card').first()).toBeVisible({ timeout: 3000 });
   });
 
   // covers: docs/specs/budget/przeglad-historii-budzetu.md#AC-3
@@ -85,22 +87,36 @@ test.describe('Budget History – period selector and read-only mode', () => {
     await expect(rightArrow).toBeVisible({ timeout: 3000 });
     await rightArrow.click();
 
-    // Verify right arrow is disabled (we're on current month)
-    await expect(rightArrow).toBeDisabled({ timeout: 3000 });
+    // Verify right arrow is enabled (can plan +1 month ahead)
+    await expect(rightArrow).toBeEnabled({ timeout: 3000 });
 
-    // Verify edit mode is restored
+    // Verify edit mode is restored and quick-add transaction action is not rendered on budget screen
+    await expect(page.getByText('Budżet miesięczny').first()).toBeVisible({ timeout: 3000 });
     await expect(page.getByText('Limity kategorii').first()).toBeVisible({ timeout: 3000 });
     await expect(page.getByRole('button', { name: /Zapisz/i })).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('Dodaj transakcję')).not.toBeVisible({ timeout: 2000 });
   });
 
   // covers: docs/specs/budget/przeglad-historii-budzetu.md#AC-9
-  test('AC-9: Future months blocked (next arrow disabled on current month)', async ({ page }) => {
-    // On current month, the "Następny okres" (▶) button should be disabled
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-1
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-2
+  test('AC-9 / Future AC-1: Next month (+1) is editable and further future months are blocked', async ({
+    page,
+  }) => {
     const rightArrow = page
       .locator('.period-selector')
       .getByRole('button', { name: /następny okres/i });
 
+    // On current month, next arrow is enabled to allow planning +1 month ahead
     await expect(rightArrow).toBeVisible({ timeout: 3000 });
+    await expect(rightArrow).toBeEnabled({ timeout: 3000 });
+
+    await rightArrow.click();
+    await page.waitForLoadState('domcontentloaded');
+
+    // On +1 month: edit mode is active and next arrow becomes disabled (strict +1 limit)
+    await expect(page.getByText('Limity kategorii').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByRole('button', { name: /Zapisz/i })).toBeVisible({ timeout: 3000 });
     await expect(rightArrow).toBeDisabled({ timeout: 3000 });
   });
 
@@ -146,14 +162,86 @@ test.describe('Budget History – period selector and read-only mode', () => {
       timeout: 5000,
     });
 
-    // Verify we're on the current month (next arrow disabled)
+    // Verify we're on the current month (next arrow enabled for +1 planning)
     const rightArrow = page
       .locator('.period-selector')
       .getByRole('button', { name: /następny okres/i });
-    await expect(rightArrow).toBeDisabled({ timeout: 3000 });
+    await expect(rightArrow).toBeEnabled({ timeout: 3000 });
 
     // Verify edit mode (limits section visible)
     await expect(page.getByText('Limity kategorii').first()).toBeVisible({ timeout: 3000 });
     await expect(page.getByRole('button', { name: /Zapisz/i })).toBeVisible({ timeout: 3000 });
+  });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-3
+  test('should plan next month budget independently without overwriting current month', async ({
+    page,
+  }) => {
+    await expect(page.locator('.period-selector')).toBeVisible({ timeout: 5000 });
+    await clearBudgetData(page);
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.getByText('Budżet miesięczny').first()).toBeVisible({ timeout: 5000 });
+
+    const firstLimitInput = page.locator('budget-category-card input[type="number"]').first();
+    await expect(firstLimitInput).toBeVisible({ timeout: 5000 });
+    await firstLimitInput.fill('1200');
+
+    await page.getByRole('button', { name: /Zapisz/i }).click();
+    await expect(page.getByText('Zapisano limity budżetu.')).toBeVisible({ timeout: 5000 });
+
+    // Switch to +1 month
+    const rightArrow = page
+      .locator('.period-selector')
+      .getByRole('button', { name: /następny okres/i });
+    await rightArrow.click();
+    await expect(rightArrow).toBeDisabled({ timeout: 3000 });
+
+    // Next month starts with 0 for unplanned month
+    await expect(firstLimitInput).toHaveValue('0', { timeout: 5000 });
+    await firstLimitInput.fill('2500');
+    await page.getByRole('button', { name: /Zapisz/i }).click();
+    await expect(page.getByText('Zapisano limity budżetu.')).toBeVisible({ timeout: 5000 });
+
+    // Go back to current month and verify original limit remained 1200
+    const leftArrow = page
+      .locator('.period-selector')
+      .getByRole('button', { name: /poprzedni okres/i });
+    await leftArrow.click();
+    await expect(page.getByText('Budżet miesięczny').first()).toBeVisible({ timeout: 5000 });
+    await expect(firstLimitInput).toHaveValue('1200', { timeout: 5000 });
+
+    // Reload and navigate back to +1 month to verify persistence
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.getByText('Budżet miesięczny').first()).toBeVisible({ timeout: 5000 });
+    await rightArrow.click();
+    await expect(firstLimitInput).toHaveValue('2500', { timeout: 5000 });
+  });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-6
+  test('should keep sticky total budgeted summary visible when scrolling down and update live', async ({
+    page,
+  }) => {
+    await expect(page.locator('.period-selector')).toBeVisible({ timeout: 5000 });
+    await page.setViewportSize({ width: 390, height: 640 });
+    await clearBudgetData(page);
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.getByText('Budżet miesięczny').first()).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('budget-category-card').first()).toBeVisible({ timeout: 5000 });
+
+    const lastCard = page.locator('budget-category-card').last();
+    await lastCard.scrollIntoViewIfNeeded();
+
+    const stickyBar = page.getByTestId('budget-sticky-summary');
+    await expect(stickyBar).toBeVisible({ timeout: 3000 });
+    await expect(stickyBar).toBeInViewport();
+
+    const lastInput = lastCard.locator('input[type="number"]');
+    await lastInput.fill('777');
+
+    const stickyTotal = page.getByTestId('sticky-overall-budget');
+    await expect(stickyTotal).toContainText('777', { timeout: 3000 });
   });
 });

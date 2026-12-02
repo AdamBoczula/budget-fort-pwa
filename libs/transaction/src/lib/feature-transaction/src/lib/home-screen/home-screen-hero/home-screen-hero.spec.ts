@@ -38,6 +38,8 @@ describe('HomeScreenHeroComponent', () => {
           useValue: {
             getAll: () =>
               Promise.resolve((opts.categoryBudgets ?? []).map((amount) => ({ amount }))),
+            getByMonth: () =>
+              Promise.resolve((opts.categoryBudgets ?? []).map((amount) => ({ amount }))),
           },
         },
       ],

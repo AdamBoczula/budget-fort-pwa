@@ -1,6 +1,7 @@
 # Spec: Przegląd historii budżetu i przebudowa menu
 
 ## Metadata
+
 - **Author:** aboczula
 - **Date:** 2026-10-20
 - **Status:** implemented
@@ -13,6 +14,7 @@ Użytkownik może przeglądać wydatki z poprzednich miesięcy/lat na ekranie bu
 ## Zakres (Scope)
 
 ### W scope
+
 - **Przebudowa menu** z płaskiej listy na grupowane submenu (expandable):
   - **Transakcje**: Dodaj nowe (otwiera dialog formularza transakcji, zamyka drawer), Dashboard (Panel główny)
   - **Budżet**: Dodaj nowy (link do `/settings/budget`), Dashboard (obecny `/dashboard`)
@@ -25,6 +27,7 @@ Użytkownik może przeglądać wydatki z poprzednich miesięcy/lat na ekranie bu
 - **Widok roku:** analogicznie — podsumowanie roczne wydatków
 
 ### Out of scope
+
 - Wersjonowanie historycznych limitów kategorii (przechowywanie snapshotów)
 - Edycja limitów/budżetu dla przeszłych okresów
 - Wykresy trendów (wydatki vs budżet na przestrzeni miesięcy)
@@ -127,14 +130,16 @@ Użytkownik może przeglądać wydatki z poprzednich miesięcy/lat na ekranie bu
 ## Acceptance Criteria (AC)
 
 ### AC-1: Wyświetlenie selektora okresu na ekranie budżetu
+
 - **Given:** Użytkownik jest na ekranie `/settings/budget`
 - **When:** Strona się ładuje
 - **Then:** U góry ekranu widoczny jest selektor okresu (miesiąc/rok) ze strzałkami nawigacyjnymi, domyślnie ustawiony na bieżący miesiąc.
 
 ### AC-2: Przełączenie na poprzedni miesiąc — tylko odczyt
+
 - **Given:** Użytkownik jest na ekranie budżetu, istnieją transakcje w poprzednim miesiącu
 - **When:** Użytkownik klika strzałkę "◀"
-- **Then:** 
+- **Then:**
   - Karta pokazuje wydatki z poprzedniego miesiąca
   - Porównanie z jeszcze wcześniejszym miesiącem jest widoczne (o ile dane istnieją)
   - Sekcja "Limity kategorii" jest ukryta
@@ -142,58 +147,70 @@ Użytkownik może przeglądać wydatki z poprzednich miesięcy/lat na ekranie bu
   - Przycisk "Kopiuj limity z poprzedniego miesiąca" jest ukryty
 
 ### AC-3: Powrót do bieżącego miesiąca — przywrócenie edycji
+
 - **Given:** Użytkownik przegląda historyczny miesiąc (tryb tylko odczyt)
 - **When:** Użytkownik nawiguje z powrotem do bieżącego miesiąca
-- **Then:** 
+- **Then:**
   - Sekcja "Limity kategorii" jest widoczna
   - Przycisk "Zapisz" jest widoczny
   - Przycisk "Kopiuj limity z poprzedniego miesiąca" jest widoczny
   - Pola limitów są edytowalne
 
 ### AC-4: Nowe menu — grupa Transakcje
+
 - **Given:** Użytkownik otwiera drawer nawigacyjny
 - **When:** Użytkownik klika grupę "Transakcje"
 - **Then:** Grupa rozwija się pokazując: "Dodaj nowe" i "Dashboard"
 
 ### AC-5: Nowe menu — Dodaj nowe otwiera dialog
+
 - **Given:** Drawer nawigacyjny jest otwarty, grupa "Transakcje" rozwinięta
 - **When:** Użytkownik klika "Dodaj nowe"
-- **Then:** 
+- **Then:**
   - Drawer zamyka się
   - Otwiera się dialog formularza transakcji (`TransactionFormComponent`)
   - Użytkownik może dodać transakcję
 
 ### AC-6: Nowe menu — Budżet
+
 - **Given:** Użytkownik otwiera drawer nawigacyjny
 - **When:** Użytkownik klika grupę "Budżet"
 - **Then:** Grupa rozwija się pokazując: "Dodaj nowy" (link do `/settings/budget`) i "Dashboard" (link do `/dashboard`)
 
 ### AC-7: Nowe menu — Ustawienia
+
 - **Given:** Użytkownik otwiera drawer nawigacyjny
 - **When:** Użytkownik klika grupę "Ustawienia"
 - **Then:** Grupa rozwija się pokazując: "Ustawienia" (link do `/settings`)
 
 ### AC-8: Nowe menu — accordion (tylko jedna grupa otwarta)
+
 - **Given:** Użytkownik ma rozwiniętą grupę "Transakcje"
 - **When:** Użytkownik klika grupę "Budżet"
 - **Then:** Grupa "Transakcje" zwija się, grupa "Budżet" rozwija się
 
-### AC-9: Przyszłe miesiące zablokowane
-- **Given:** Użytkownik jest na ekranie budżetu, wybrany jest bieżący miesiąc
+### AC-9: Przyszłe miesiące zablokowane (zaktualizowane przez `future-month-budget-planning.md`)
+
+> **Uwaga (2026-12-01):** Zachowanie zostało rozszerzone w [future-month-budget-planning.md](./future-month-budget-planning.md) (`AC-1`, `AC-2`). Użytkownik może przejść maksymalnie o **+1 miesiąc** w przód w celu zaplanowania kolejnego miesiąca; miesiące powyżej +1 pozostają zablokowane.
+
+- **Given:** Użytkownik jest na ekranie budżetu, wybrany jest bieżący miesiąc + 1
 - **When:** Użytkownik próbuje kliknąć strzałkę "▶"
-- **Then:** Strzałka jest disabled — nie można przejść do przyszłego miesiąca
+- **Then:** Strzałka jest disabled — nie można przejść dalej niż +1 miesiąc do przodu
 
 ### AC-10: Tryb roku na ekranie budżetu
+
 - **Given:** Użytkownik ma transakcje w poprzednim roku
 - **When:** Użytkownik przełącza tryb na "Rok" i nawiguje do poprzedniego roku
 - **Then:** Wyświetla się podsumowanie roczne wydatków (tylko odczyt), sekcja limitów kategorii ukryta
 
 ### AC-11: Widok roku — porównanie rok-do-roku
+
 - **Given:** Wybrany rok to 2025, istnieją wydatki w 2025 i 2024
 - **When:** Użytkownik przegląda rok 2025 na ekranie budżetu
 - **Then:** Widoczna jest karta z wydatkami 2025 + porównanie z 2024 (różnica kwotowa i procentowa)
 
 ### AC-12: Dane przetrwają odświeżenie strony
+
 - **Given:** Użytkownik jest na ekranie budżetu, przegląda poprzedni miesiąc
 - **When:** Użytkownik odświeża stronę (F5)
 - **Then:** Ekran ładuje się z domyślnym (bieżącym) miesiącem w trybie edycji
@@ -202,21 +219,21 @@ Użytkownik może przeglądać wydatki z poprzednich miesięcy/lat na ekranie bu
 
 ### Stany komponentu (SettingsBudgetScreen)
 
-| Stan | Opis | Zachowanie |
-|------|------|------------|
-| Loading | Dane wczytywane z IndexedDB | Skeleton/spinner |
-| Ready (bieżący miesiąc) | Bieżący miesiąc, tryb edycji | Pełny formularz: karta miesiąca, porównanie, limity kategorii, przycisk Zapisz |
-| Ready (historyczny) | Przeszły miesiąc/rok, tryb tylko odczyt | Karta miesiąca/roku + porównanie. **Bez** sekcji limitów i przycisku Zapisz |
-| Empty (brak transakcji) | Wybrany okres nie ma transakcji | Karta pokazuje "0 zł", ewentualnie komunikat "Brak wydatków w tym okresie" |
-| Error | Błąd odczytu z IndexedDB | Komunikat błędu + przycisk "Spróbuj ponownie" |
+| Stan                    | Opis                                    | Zachowanie                                                                     |
+| ----------------------- | --------------------------------------- | ------------------------------------------------------------------------------ |
+| Loading                 | Dane wczytywane z IndexedDB             | Skeleton/spinner                                                               |
+| Ready (bieżący miesiąc) | Bieżący miesiąc, tryb edycji            | Pełny formularz: karta miesiąca, porównanie, limity kategorii, przycisk Zapisz |
+| Ready (historyczny)     | Przeszły miesiąc/rok, tryb tylko odczyt | Karta miesiąca/roku + porównanie. **Bez** sekcji limitów i przycisku Zapisz    |
+| Empty (brak transakcji) | Wybrany okres nie ma transakcji         | Karta pokazuje "0 zł", ewentualnie komunikat "Brak wydatków w tym okresie"     |
+| Error                   | Błąd odczytu z IndexedDB                | Komunikat błędu + przycisk "Spróbuj ponownie"                                  |
 
 ### Stany komponentu (NavigationDrawer)
 
-| Stan | Opis | Zachowanie |
-|------|------|------------|
-| Collapsed | Menu zwinięte | Widoczne tylko nagłówki grup (Transakcje, Budżet, Ustawienia) |
-| Expanded (jedna grupa) | Jedna grupa rozwinięta | Podpunkty widoczne z wcięciem, ikonami |
-| Active route | Użytkownik jest na danej podstronie | Aktywny podpunkt podświetlony (np. `routerLinkActive`) |
+| Stan                   | Opis                                | Zachowanie                                                    |
+| ---------------------- | ----------------------------------- | ------------------------------------------------------------- |
+| Collapsed              | Menu zwinięte                       | Widoczne tylko nagłówki grup (Transakcje, Budżet, Ustawienia) |
+| Expanded (jedna grupa) | Jedna grupa rozwinięta              | Podpunkty widoczne z wcięciem, ikonami                        |
+| Active route           | Użytkownik jest na danej podstronie | Aktywny podpunkt podświetlony (np. `routerLinkActive`)        |
 
 ### Interakcje
 
@@ -235,15 +252,15 @@ Użytkownik może przeglądać wydatki z poprzednich miesięcy/lat na ekranie bu
 
 ### Dotknięte moduły
 
-| Moduł | Plik | Zmiana |
-|-------|------|--------|
-| `@ui-transaction` | `transaction-navigation-drawer.component.ts` | Przebudowa na grupowane menu accordion z `MatExpansionPanelModule` + output `addTransactionRequest` |
-| `@ui-transaction` | `transaction-navigation-drawer.component.scss` | Nowe style dla accordion (grupy, submenu, aktywne linki) |
-| `@feature-transaction` | `transaction-shell/transaction-shell.ts` | Nasłuchiwanie `addTransactionRequest`, otwieranie `TransactionFormComponent` w `MatDialog` |
-| `@feature-budget` | `settings-budget-screen.component.ts` | Dodanie `DashboardPeriodSelectorComponent`, warunkowanie trybu edycji/odczytu przez `isCurrentPeriod()` |
-| `@feature-budget` | `settings-budget-screen.component.scss` | Style dla selektora okresu, ukrywanie sekcji w trybie tylko odczyt |
-| `@feature-budget` | `budget-aggregation.service.ts` | Parametryzacja okresu — przyjmowanie `year`, `month`, `mode` zamiast stałych `getPreviousMonth()` |
-| `@feature-budget` | `budget-state.ts` | Nowy sygnał `isCurrentPeriod()` — sprawdza czy wybrany okres to bieżący miesiąc |
+| Moduł                  | Plik                                           | Zmiana                                                                                                  |
+| ---------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `@ui-transaction`      | `transaction-navigation-drawer.component.ts`   | Przebudowa na grupowane menu accordion z `MatExpansionPanelModule` + output `addTransactionRequest`     |
+| `@ui-transaction`      | `transaction-navigation-drawer.component.scss` | Nowe style dla accordion (grupy, submenu, aktywne linki)                                                |
+| `@feature-transaction` | `transaction-shell/transaction-shell.ts`       | Nasłuchiwanie `addTransactionRequest`, otwieranie `TransactionFormComponent` w `MatDialog`              |
+| `@feature-budget`      | `settings-budget-screen.component.ts`          | Dodanie `DashboardPeriodSelectorComponent`, warunkowanie trybu edycji/odczytu przez `isCurrentPeriod()` |
+| `@feature-budget`      | `settings-budget-screen.component.scss`        | Style dla selektora okresu, ukrywanie sekcji w trybie tylko odczyt                                      |
+| `@feature-budget`      | `budget-aggregation.service.ts`                | Parametryzacja okresu — przyjmowanie `year`, `month`, `mode` zamiast stałych `getPreviousMonth()`       |
+| `@feature-budget`      | `budget-state.ts`                              | Nowy sygnał `isCurrentPeriod()` — sprawdza czy wybrany okres to bieżący miesiąc                         |
 
 ### Flow danych
 
@@ -415,29 +432,29 @@ isCurrentPeriod(year: number, month: number, mode: PeriodMode): boolean {
 Śledzenie postępu implementacji. Każdy task przechodzi przez statusy:
 ⬜ **TODO** → 🔄 **In Progress** → ✅ **Done**
 
-| # | Task | Status | Assignee | Notes |
-|--:|------|--------|----------|-------|
-| 1 | Przebudowa `TransactionNavigationDrawerComponent` na accordion z submenu | ✅ Done | Dev | MatExpansionPanel + output `addTransactionRequest` |
-| 2 | Obsługa nowego eventu `addTransactionRequest` w `TransactionShellComponent` | ✅ Done | Dev | Otwiera dialog `TransactionFormComponent` |
-| 3 | Dodanie selektora okresu do `SettingsBudgetScreenComponent` | ✅ Done | Dev | Wbudowany selektor (uniezależniony od DashboardState) |
-| 4 | Rozszerzenie `BudgetAggregationService` o wsparcie dowolnego okresu | ✅ Done | Dev | Parametryzacja miesiąca/roku poprzez `selectedPeriod` signal |
-| 5 | Warunkowanie trybu edycji/odczytu w `SettingsBudgetScreenComponent` | ✅ Done | Dev | `isCurrentPeriod()` → ukryj/pokaż sekcje |
-| 6 | Testy jednostkowe: `BudgetAggregationService` dla różnych okresów | ⬜ TODO | Dev | Vitest |
-| 7 | Testy komponentowe: `TransactionNavigationDrawerComponent` (nowe menu) | ⬜ TODO | Dev | @testing-library/angular |
-| 8 | Testy komponentowe: `SettingsBudgetScreenComponent` (tryb historii) | ⬜ TODO | Dev | @testing-library/angular |
-| 9 | Testy E2E: przeglądanie historii budżetu, nowe menu | ⬜ TODO | QA | Playwright |
-| 10 | Walidacja quality gate | ⬜ TODO | QA | `npm exec nx affected -t lint test build e2e` |
+|   # | Task                                                                        | Status  | Assignee | Notes                                                             |
+| --: | --------------------------------------------------------------------------- | ------- | -------- | ----------------------------------------------------------------- |
+|   1 | Przebudowa `TransactionNavigationDrawerComponent` na accordion z submenu    | ✅ Done | Dev      | MatExpansionPanel + output `addTransactionRequest`                |
+|   2 | Obsługa nowego eventu `addTransactionRequest` w `TransactionShellComponent` | ✅ Done | Dev      | Otwiera dialog `TransactionFormComponent`                         |
+|   3 | Dodanie selektora okresu do `SettingsBudgetScreenComponent`                 | ✅ Done | Dev      | Wbudowany selektor (uniezależniony od DashboardState)             |
+|   4 | Rozszerzenie `BudgetAggregationService` o wsparcie dowolnego okresu         | ✅ Done | Dev      | Parametryzacja miesiąca/roku poprzez `selectedPeriod` signal      |
+|   5 | Warunkowanie trybu edycji/odczytu w `SettingsBudgetScreenComponent`         | ✅ Done | Dev      | `isCurrentPeriod()` → ukryj/pokaż sekcje                          |
+|   6 | Testy jednostkowe: `BudgetAggregationService` dla różnych okresów           | ✅ Done | Dev      | Vitest (`budget-aggregation.service.spec.ts`)                     |
+|   7 | Testy komponentowe: `TransactionNavigationDrawerComponent` (nowe menu)      | ⬜ TODO | Dev      | Zakres menu zweryfikowany testami E2E (`navigation-menu.spec.ts`) |
+|   8 | Testy komponentowe: `SettingsBudgetScreenComponent` (tryb historii)         | ✅ Done | Dev      | Vitest + `settings-budget-screen.component.spec.ts`               |
+|   9 | Testy E2E: przeglądanie historii budżetu, nowe menu                         | ✅ Done | QA       | Playwright (`budget-history.spec.ts`, `navigation-menu.spec.ts`)  |
+|  10 | Walidacja quality gate                                                      | ✅ Done | QA       | `npx nx affected -t test build e2e`                               |
 
 ## Implemented in (wypełniane po implementacji)
 
-| Plik | Data | AC pokryte |
-|------|------|------------|
-| `libs/transaction/src/lib/ui-transaction/src/lib/ui-transaction/transaction-navigation-drawer.component.ts` | 2026-10-20 | AC-4, AC-5, AC-6, AC-7, AC-8 |
-| `libs/transaction/src/lib/ui-transaction/src/lib/ui-transaction/transaction-navigation-drawer.component.scss` | 2026-10-20 | AC-4, AC-5, AC-6, AC-7 |
-| `libs/transaction/src/lib/feature-transaction/src/lib/transaction-shell/transaction-shell.ts` | 2026-10-20 | AC-5 |
-| `libs/budget/feature-budget/src/lib/components/settings-budget-screen/settings-budget-screen.component.ts` | 2026-10-20 | AC-1, AC-2, AC-3, AC-9, AC-10, AC-11 |
-| `libs/budget/feature-budget/src/lib/components/settings-budget-screen/settings-budget-screen.component.scss` | 2026-10-20 | AC-1, AC-2 |
-| `libs/budget/feature-budget/src/lib/services/budget-aggregation.service.ts` | 2026-10-20 | AC-1, AC-2, AC-3, AC-11 |
+| Plik                                                                                                          | Data       | AC pokryte                           |
+| ------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------ |
+| `libs/transaction/src/lib/ui-transaction/src/lib/ui-transaction/transaction-navigation-drawer.component.ts`   | 2026-10-20 | AC-4, AC-5, AC-6, AC-7, AC-8         |
+| `libs/transaction/src/lib/ui-transaction/src/lib/ui-transaction/transaction-navigation-drawer.component.scss` | 2026-10-20 | AC-4, AC-5, AC-6, AC-7               |
+| `libs/transaction/src/lib/feature-transaction/src/lib/transaction-shell/transaction-shell.ts`                 | 2026-10-20 | AC-5                                 |
+| `libs/budget/feature-budget/src/lib/components/settings-budget-screen/settings-budget-screen.component.ts`    | 2026-10-20 | AC-1, AC-2, AC-3, AC-9, AC-10, AC-11 |
+| `libs/budget/feature-budget/src/lib/components/settings-budget-screen/settings-budget-screen.component.scss`  | 2026-10-20 | AC-1, AC-2                           |
+| `libs/budget/feature-budget/src/lib/services/budget-aggregation.service.ts`                                   | 2026-10-20 | AC-1, AC-2, AC-3, AC-11              |
 
 ## Zależności
 

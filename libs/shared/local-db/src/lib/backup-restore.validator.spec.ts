@@ -77,4 +77,55 @@ describe('BackupRestoreValidator', () => {
     expect(res.data?.data.transactions.length).toBe(1);
     expect(res.data?.data.settings.currency).toBe('EUR');
   });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-7
+  it('should accept budgets and categoryBudgets with optional valid YYYY-MM month', () => {
+    const res = BackupRestoreValidator.validate({
+      schemaVersion: 1,
+      data: {
+        budgets: [
+          { id: '2027-01', month: '2027-01', amount: 3000, updatedAt: '2026-12-01T00:00:00Z' },
+        ],
+        categoryBudgets: [
+          {
+            id: '2027-01_food',
+            month: '2027-01',
+            categoryId: 'food',
+            amount: 1500,
+            updatedAt: '2026-12-01T00:00:00Z',
+          },
+        ],
+      },
+    });
+    expect(res.isValid).toBe(true);
+  });
+
+  // covers: docs/specs/budget/future-month-budget-planning.md#AC-7
+  it('should reject budgets or categoryBudgets with invalid month format', () => {
+    const resBudget = BackupRestoreValidator.validate({
+      schemaVersion: 1,
+      data: {
+        budgets: [{ id: 'bad', month: '2027-13', amount: 1000, updatedAt: '2026-12-01T00:00:00Z' }],
+      },
+    });
+    expect(resBudget.isValid).toBe(false);
+    expect(resBudget.errorType).toBe('INVALID_DATA');
+
+    const resCatBudget = BackupRestoreValidator.validate({
+      schemaVersion: 1,
+      data: {
+        categoryBudgets: [
+          {
+            id: 'bad',
+            month: '',
+            categoryId: 'food',
+            amount: 500,
+            updatedAt: '2026-12-01T00:00:00Z',
+          },
+        ],
+      },
+    });
+    expect(resCatBudget.isValid).toBe(false);
+    expect(resCatBudget.errorType).toBe('INVALID_DATA');
+  });
 });
