@@ -134,7 +134,7 @@ Each screen / feature gets its own view model derived from the DTO:
 ```typescript
 // ✅ DTO — data layer (data-access)
 // spec: docs/specs/transaction/transaction-dto.md
-type TransactionDTO = {
+interface TransactionDTO {
   id: string;
   amount: number;
   date: string; // ISO string from IndexedDB
@@ -142,7 +142,7 @@ type TransactionDTO = {
   accountId: string;
   comment?: string;
   subcategory?: string;
-};
+}
 
 // ✅ View model — feature / UI layer
 // spec: docs/specs/transaction/transaction-view.md
@@ -313,6 +313,31 @@ Zero tolerance for `any`. If you don't know the type:
 - `unknown` + type guard
 - `Record<string, unknown>` for truly dynamic structures
 - Generics if appropriate
+
+### Rule 11: Prefer `type` Over `interface` (`interface` Only for DTO Contracts)
+
+Use `type` for all models, view models, form models, component state shapes, unions, and utility-derived types. Reserve `interface` exclusively for DTO contracts (API / IndexedDB communication contracts).
+
+```typescript
+// ✅ DO — interface only for DTO contracts
+interface TransactionDTO {
+  id: string;
+  amount: number;
+  date: string;
+}
+
+// ✅ DO — type for form/view/domain models and unions
+type TransactionFormModel = {
+  amount: number | null;
+  comment: string;
+};
+
+// ❌ DON'T — interface for non-DTO models
+interface TransactionFormModel {
+  amount: number | null;
+  comment: string;
+}
+```
 
 ## Angular — Technical Standards
 
@@ -724,6 +749,7 @@ npm exec nx affected -t lint test build e2e
 - ❌ Don't create new libraries outside `libs/`
 - ❌ Don't use `any` — ever
 - ❌ Don't use `enum` — only string literals
+- ❌ Don't use `interface` for view/form models or local types — prefer `type`, reserve `interface` only for DTO contracts
 - ❌ Don't duplicate money logic — always use `money-utils.ts`
 - ❌ Don't duplicate date logic — always use `period-utils.ts`
 - ❌ Don't introduce `ReactiveFormsModule` or `FormsModule` in new code

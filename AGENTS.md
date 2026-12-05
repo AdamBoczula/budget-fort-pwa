@@ -186,6 +186,7 @@ npm exec nx e2e budget-fort-e2e --skip-nx-cache             # 5 e2e tests
 - **Component design:** follow the decomposition rules in `.agents/context/02-agent-operating-model.md#component-design-standards`. Use Container/Presenter pattern for data-heavy screens. One concern per component. Container components MUST use inline templates. Extracted aggregation logic goes into dedicated `@Service()` classes. Avoid mega-components.
 - **Angular 22 specifics:** omit `standalone: true` (now default). Use `@Service()` instead of `@Injectable({ providedIn: 'root' })`. Prefer Reactive Forms over template-driven. Template MUST be inline (`template: \`...\``). Styles MUST be in a separate `.scss` file (`styleUrl: './*.component.scss'`) — never `styles: \`...\`` inline.
 - **CSS:** BEM nesting (`&__element`, `&--modifier`) is standard in SCSS files. Use `styleUrl` to a `.scss` file for all components.
+- **TypeScript `type` vs `interface`:** Prefer `type` for models, view models, form models, unions, and local shapes; use `interface` only for DTO contracts.
 
 ## UI/UX Review (Phase [4b])
 

@@ -281,11 +281,15 @@ describe('TransactionFormComponent', () => {
     fixture.detectChanges();
 
     const subcategoryInput = screen.getByLabelText('Podkategoria (opcjonalna)') as HTMLInputElement;
-    expect(subcategoryInput.value).toBe('Biedronka');
+    await vi.waitFor(() => {
+      expect(subcategoryInput.value).toBe('Biedronka');
+    });
 
     await user.click(chip);
     fixture.detectChanges();
-    expect(subcategoryInput.value).toBe('');
+    await vi.waitFor(() => {
+      expect(subcategoryInput.value).toBe('');
+    });
   });
 
   it('should show both expense and income categories when clicking the category chip', async () => {
@@ -419,8 +423,11 @@ describe('TransactionFormComponent', () => {
     it('should enable save button when date is changed', async () => {
       const { fixture } = await renderEditForm();
       const component = fixture.componentInstance;
-      // @ts-expect-error — test accesses protected selectedDate to simulate change for isDirty check
-      component.selectedDate = new Date(2026, 7, 14); // different day
+      // @ts-expect-error — test updates protected formModel signal to simulate date change for isDirty check
+      component.formModel.update((model) => ({
+        ...model,
+        selectedDate: new Date(2026, 7, 14), // different day
+      }));
       fixture.detectChanges();
       expect(screen.getByRole('button', { name: /Zapisz/i })).not.toBeDisabled();
     });
@@ -660,5 +667,111 @@ describe('TransactionFormComponent', () => {
     await user.clear(dayInput);
     await user.type(dayInput, '15');
     expect(screen.getByRole('button', { name: /Zapisz/i })).not.toBeDisabled();
+  });
+
+  it('should disable save button for zero or negative amount via Signal Forms validation', async () => {
+    const user = userEvent.setup();
+    const { fixture } = await renderForm(expenseCategory);
+    const component = fixture.componentInstance;
+    const amountInput = screen.getByLabelText('Kwota');
+
+    await user.type(amountInput, '0');
+    // @ts-expect-error — test verifies Signal Forms field validity
+    expect(component.transactionForm.amount().invalid()).toBe(true);
+    expect(screen.getByRole('button', { name: /Zapisz/i })).toBeDisabled();
+
+    await user.clear(amountInput);
+    await user.type(amountInput, '-5');
+    // @ts-expect-error — test verifies Signal Forms field validity
+    expect(component.transactionForm.amount().invalid()).toBe(true);
+    expect(screen.getByRole('button', { name: /Zapisz/i })).toBeDisabled();
+
+    await user.clear(amountInput);
+    await user.type(amountInput, '10');
+    // @ts-expect-error — test verifies Signal Forms field validity
+    expect(component.transactionForm.amount().valid()).toBe(true);
+    expect(screen.getByRole('button', { name: /Zapisz/i })).not.toBeDisabled();
+  });
+
+  it('should reject fractional recurringDayOfMonth and ignore hidden field validation when recurring is toggled off', async () => {
+    const user = userEvent.setup();
+    await renderForm(expenseCategory);
+
+    await user.type(screen.getByLabelText('Kwota'), '50');
+    const toggle = screen.getByRole('switch', { name: /Ustaw jako wydatek cykliczny/i });
+    await user.click(toggle);
+
+    const dayInput = screen.getByLabelText('Dzień miesiąca');
+    await user.clear(dayInput);
+    await user.type(dayInput, '12.5');
+    expect(screen.getByRole('button', { name: /Zapisz/i })).toBeDisabled();
+
+    await user.click(toggle);
+    expect(screen.queryByLabelText('Dzień miesiąca')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Zapisz/i })).not.toBeDisabled();
+  });
+
+  it('should sync MatAutocomplete option selection and MatDatepicker input with Signal Forms model', async () => {
+    const user = userEvent.setup();
+    const closeSpy = vi.fn();
+    await render(TransactionFormComponent, {
+      providers: [
+        { provide: MatDialogRef, useValue: { close: closeSpy, afterClosed: () => of(undefined) } },
+        { provide: MAT_DIALOG_DATA, useValue: { category: expenseCategory } },
+        { provide: CategoryService, useValue: mockService },
+        {
+          provide: SubcategoryService,
+          useValue: {
+            revision: signal(0).asReadonly(),
+            getSubcategoriesAsync: () =>
+              Promise.resolve([
+                { id: 's1', categoryId: 'food', name: 'Biedronka' },
+                { id: 's2', categoryId: 'food', name: 'Lidl' },
+              ]),
+            upsertSubcategoryAsync: () => Promise.resolve(),
+          },
+        },
+        provideNativeDateAdapter(),
+      ],
+    });
+
+    await user.type(screen.getByLabelText('Kwota'), '75');
+    const subcategoryInput = screen.getByLabelText('Podkategoria (opcjonalna)');
+    await user.click(subcategoryInput);
+    await user.type(subcategoryInput, 'Lid');
+    const option = await screen.findByRole('option', { name: 'Lidl' });
+    await user.click(option);
+
+    const dateInput = screen.getByLabelText('Data');
+    await user.clear(dateInput);
+    await user.type(dateInput, '10/15/2026');
+    await user.tab();
+
+    await user.click(screen.getByRole('button', { name: /Zapisz/i }));
+
+    expect(closeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: -75,
+        subcategory: 'Lidl',
+      }),
+    );
+    const savedArg = closeSpy.mock.calls[0][0] as { date: string };
+    const savedDate = new Date(savedArg.date);
+    expect(savedDate.getFullYear()).toBe(2026);
+    expect(savedDate.getMonth()).toBe(9);
+    expect(savedDate.getDate()).toBe(15);
+  });
+
+  it('should disable save button when date is cleared or invalid', async () => {
+    const user = userEvent.setup();
+    await renderForm(expenseCategory);
+
+    await user.type(screen.getByLabelText('Kwota'), '20');
+    expect(screen.getByRole('button', { name: /Zapisz/i })).not.toBeDisabled();
+
+    const dateInput = screen.getByLabelText('Data');
+    await user.clear(dateInput);
+    await user.tab();
+    expect(screen.getByRole('button', { name: /Zapisz/i })).toBeDisabled();
   });
 });

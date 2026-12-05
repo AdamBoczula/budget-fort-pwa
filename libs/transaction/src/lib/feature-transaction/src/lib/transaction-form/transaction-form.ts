@@ -11,7 +11,16 @@ import {
   signal,
   ViewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {
+  form,
+  FormField,
+  hidden,
+  max,
+  min,
+  required,
+  submit,
+  validate,
+} from '@angular/forms/signals';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -58,10 +67,19 @@ export type TransactionFormResult = {
   recurringDayOfMonth?: number;
 };
 
+type TransactionFormModel = {
+  amount: number | null;
+  isRecurring: boolean;
+  recurringDayOfMonth: number | null;
+  subcategory: string;
+  comment: string;
+  selectedDate: Date | null;
+};
+
 @Component({
   selector: 'transaction-form-dialog',
   imports: [
-    FormsModule,
+    FormField,
     MatAutocompleteModule,
     MatButtonModule,
     MatDatepickerModule,
@@ -86,21 +104,19 @@ export type TransactionFormResult = {
         <mat-icon>close</mat-icon>
       </button>
 
-      @if (selectedCategory) {
+      @if (selectedCategory(); as category) {
         <button
           type="button"
           class="form-header__category-badge"
-          [class.form-header__category-badge--income]="
-            selectedCategory.transactionType === 'income'
-          "
+          [class.form-header__category-badge--income]="category.transactionType === 'income'"
           [style.background-color]="
-            selectedCategory.transactionType !== 'income' ? selectedCategory.colorHex : undefined
+            category.transactionType !== 'income' ? category.colorHex : undefined
           "
           [matMenuTriggerFor]="categoryMenu"
-          [attr.aria-label]="changeCategoryAriaLabel"
+          [attr.aria-label]="changeCategoryAriaLabel()"
         >
-          <mat-icon>{{ selectedCategory.icon }}</mat-icon>
-          <span>{{ selectedCategory.name }}</span>
+          <mat-icon>{{ category.icon }}</mat-icon>
+          <span>{{ category.name }}</span>
           <mat-icon class="form-header__change-icon">arrow_drop_down</mat-icon>
         </button>
       }
@@ -147,8 +163,8 @@ export type TransactionFormResult = {
         type="button"
         class="form-header__save"
         (click)="save()"
-        [disabled]="!canSave"
-        [matTooltip]="saveDisabledTooltip"
+        [disabled]="!canSave()"
+        [matTooltip]="saveDisabledTooltip()"
         matTooltipPosition="below"
         i18n="@@transactionForm.save"
       >
@@ -165,22 +181,19 @@ export type TransactionFormResult = {
               matInput
               type="number"
               #amountInput
-              min="0"
               step="0.01"
               inputmode="decimal"
               cdkFocusInitial
               placeholder="0.00"
-              [(ngModel)]="amount"
+              [formField]="transactionForm.amount"
               (keydown.enter)="onEnterSave($event)"
-              required
               i18n-placeholder="@@transactionForm.amountPlaceholder"
             />
           </mat-form-field>
 
           <div class="recurring-toggle-wrapper">
             <mat-slide-toggle
-              [(ngModel)]="isRecurring"
-              name="isRecurring"
+              [formField]="transactionForm.isRecurring"
               color="primary"
               i18n="@@transactionForm.recurringToggle"
             >
@@ -189,22 +202,14 @@ export type TransactionFormResult = {
           </div>
         </div>
 
-        @if (isRecurring) {
+        @if (!transactionForm.recurringDayOfMonth().hidden()) {
           <mat-form-field
             appearance="outline"
             subscriptSizing="dynamic"
             class="recurring-day-field"
           >
             <mat-label i18n="@@transactionForm.recurringDayLabel">Dzień miesiąca</mat-label>
-            <input
-              matInput
-              type="number"
-              min="1"
-              max="31"
-              [(ngModel)]="recurringDayOfMonth"
-              name="recurringDayOfMonth"
-              required
-            />
+            <input matInput type="number" [formField]="transactionForm.recurringDayOfMonth" />
             <span matSuffix i18n="@@transactionForm.daySuffix">. dzień</span>
           </mat-form-field>
         }
@@ -221,7 +226,7 @@ export type TransactionFormResult = {
                 <button
                   type="button"
                   class="subcategory-chip"
-                  [class.subcategory-chip--active]="subcategory === sub.name"
+                  [class.subcategory-chip--active]="formModel().subcategory === sub.name"
                   (click)="selectSubcategoryChip(sub.name)"
                 >
                   {{ sub.name }}
@@ -236,7 +241,7 @@ export type TransactionFormResult = {
           <input
             matInput
             type="text"
-            [(ngModel)]="subcategory"
+            [formField]="transactionForm.subcategory"
             [matAutocomplete]="auto"
             i18n-placeholder="@@transactionForm.subcategoryPlaceholder"
             placeholder="Np. Naprawa"
@@ -255,7 +260,7 @@ export type TransactionFormResult = {
           <input
             matInput
             type="text"
-            [(ngModel)]="comment"
+            [formField]="transactionForm.comment"
             (keydown.enter)="onEnterSave($event)"
             i18n-placeholder="@@transactionForm.commentPlaceholder"
             placeholder="Np. Obiad w pracy"
@@ -264,7 +269,7 @@ export type TransactionFormResult = {
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="date-field">
           <mat-label i18n="@@transactionForm.dateLabel">Data</mat-label>
-          <input matInput [matDatepicker]="datePicker" [(ngModel)]="selectedDate" required />
+          <input matInput [matDatepicker]="datePicker" [formField]="transactionForm.selectedDate" />
           <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
           <mat-datepicker #datePicker />
         </mat-form-field>
@@ -285,7 +290,7 @@ export class TransactionFormComponent implements AfterViewInit {
   /** Wszystkie podkategorie dla wybranej kategorii (z DB). */
   protected readonly subcategories = resource({
     params: () => ({
-      categoryId: this.selectedCategory.id,
+      categoryId: this.selectedCategory().id,
       revision:
         typeof this.subcategoryService.revision === 'function'
           ? this.subcategoryService.revision()
@@ -299,7 +304,7 @@ export class TransactionFormComponent implements AfterViewInit {
   /** Podkategorie przefiltrowane po wpisanym tekście (case-insensitive, ignorując spacje). */
   protected readonly filteredSubcategories = computed(() => {
     const all = this.subcategories.value() ?? [];
-    const query = this.subcategorySignal().replace(/\s/g, '').toLowerCase();
+    const query = this.formModel().subcategory.replace(/\s/g, '').toLowerCase();
     if (!query) {
       return all;
     }
@@ -312,26 +317,52 @@ export class TransactionFormComponent implements AfterViewInit {
   /** Kategorie przychodów do menu wyboru kategorii. */
   protected readonly incomeCategories = this.categoryService.incomeCategories;
 
-  protected selectedCategory: Category;
-  protected readonly selectedType = signal<TransactionType>('expense');
-  protected amount: number | null = null;
-  protected selectedDate: Date = new Date();
-  protected comment = '';
-  protected isRecurring = false;
-  protected recurringDayOfMonth = new Date().getDate();
-  protected subcategorySignal = signal('');
-  /** Sync from ngModel — we read signal for computed reactivity, but field is bound for ngModel. */
-  protected get subcategory(): string {
-    return this.subcategorySignal();
-  }
-  protected set subcategory(value: string) {
-    this.subcategorySignal.set(value);
-  }
   /** Whether the form is in edit mode. */
-  protected isEditMode = false;
+  protected readonly isEditMode = Boolean(this.dialogData.transaction);
+  protected readonly selectedCategory = signal<Category>(this.dialogData.category);
+  protected readonly selectedType = computed<TransactionType>(
+    () => this.selectedCategory().transactionType ?? 'expense',
+  );
+  protected readonly formModel = signal<TransactionFormModel>(this.createInitialModel());
+  protected readonly transactionForm = form(this.formModel, (s) => {
+    required(s.amount);
+    validate(s.amount, ({ value }) => {
+      const amount = value();
+      if (amount === null) {
+        return undefined;
+      }
+      return Number.isFinite(amount) && amount > 0 ? undefined : { kind: 'positive' };
+    });
 
-  private readonly originalCategoryId: string;
-  private readonly originalType: TransactionType;
+    required(s.selectedDate);
+    validate(s.selectedDate, ({ value }) => {
+      const date = value();
+      if (date === null) {
+        return undefined;
+      }
+      return date instanceof Date && !Number.isNaN(date.getTime())
+        ? undefined
+        : { kind: 'invalidDate' };
+    });
+
+    hidden(s.recurringDayOfMonth, {
+      when: ({ valueOf }) => !valueOf(s.isRecurring),
+    });
+    required(s.recurringDayOfMonth);
+    min(s.recurringDayOfMonth, 1);
+    max(s.recurringDayOfMonth, 31);
+    validate(s.recurringDayOfMonth, ({ value }) => {
+      const day = value();
+      if (day === null) {
+        return undefined;
+      }
+      return Number.isInteger(day) ? undefined : { kind: 'integer' };
+    });
+  });
+
+  private readonly originalCategoryId = this.dialogData.category.id;
+  private readonly originalType: TransactionType =
+    this.dialogData.category.transactionType ?? 'expense';
   private readonly originalAmount: number | null;
   private readonly originalDate: Date;
   private readonly originalComment: string;
@@ -339,49 +370,26 @@ export class TransactionFormComponent implements AfterViewInit {
   private readonly originalIsRecurring: boolean;
   private readonly originalRecurringDayOfMonth: number;
 
-  protected get changeCategoryAriaLabel(): string {
-    return $localize`:@@transactionForm.changeCategoryAriaWithName:Zmień kategorię: ${this.selectedCategory.name}:categoryName:`;
-  }
+  protected readonly changeCategoryAriaLabel = computed(
+    () =>
+      $localize`:@@transactionForm.changeCategoryAriaWithName:Zmień kategorię: ${this.selectedCategory().name}:categoryName:`,
+  );
 
-  protected get saveDisabledTooltip(): string {
-    return this.isEditMode && !this.isDirty
-      ? $localize`:@@transactionForm.saveDisabledTooltip:Dokonaj zmian, aby móc zapisać transakcję.`
-      : '';
-  }
-
-  protected get canSave(): boolean {
-    if (!this.amount || this.amount <= 0) {
-      return false;
-    }
-    if (!this.selectedDate || Number.isNaN(this.selectedDate.getTime())) {
-      return false;
-    }
-    if (this.isRecurring) {
-      if (
-        !Number.isInteger(this.recurringDayOfMonth) ||
-        this.recurringDayOfMonth < 1 ||
-        this.recurringDayOfMonth > 31
-      ) {
-        return false;
-      }
-    }
-    return !this.isEditMode || this.isDirty;
-  }
-
-  protected get isDirty(): boolean {
+  protected readonly isDirty = computed(() => {
     if (!this.isEditMode) {
       return true;
     }
 
-    const amountChanged = this.amount !== this.originalAmount;
-    const commentChanged = this.comment.trim() !== this.originalComment;
-    const categoryChanged = this.selectedCategory.id !== this.originalCategoryId;
+    const model = this.formModel();
+    const amountChanged = model.amount !== this.originalAmount;
+    const commentChanged = model.comment.trim() !== this.originalComment;
+    const categoryChanged = this.selectedCategory().id !== this.originalCategoryId;
     const typeChanged = this.selectedType() !== this.originalType;
-    const dateChanged = !this.sameDay(this.selectedDate, this.originalDate);
-    const subcategoryChanged = this.subcategory.trim() !== this.originalSubcategory;
+    const dateChanged = !model.selectedDate || !this.sameDay(model.selectedDate, this.originalDate);
+    const subcategoryChanged = model.subcategory.trim() !== this.originalSubcategory;
     const recurringChanged =
-      this.isRecurring !== this.originalIsRecurring ||
-      (this.isRecurring && this.recurringDayOfMonth !== this.originalRecurringDayOfMonth);
+      model.isRecurring !== this.originalIsRecurring ||
+      (model.isRecurring && model.recurringDayOfMonth !== this.originalRecurringDayOfMonth);
 
     return (
       amountChanged ||
@@ -392,35 +400,57 @@ export class TransactionFormComponent implements AfterViewInit {
       subcategoryChanged ||
       recurringChanged
     );
-  }
+  });
+
+  protected readonly saveDisabledTooltip = computed(() =>
+    this.isEditMode && !this.isDirty()
+      ? $localize`:@@transactionForm.saveDisabledTooltip:Dokonaj zmian, aby móc zapisać transakcję.`
+      : '',
+  );
+
+  protected readonly canSave = computed(
+    () => this.transactionForm().valid() && (!this.isEditMode || this.isDirty()),
+  );
 
   constructor() {
-    this.selectedCategory = this.dialogData.category;
-    this.originalCategoryId = this.dialogData.category.id;
-    const initialType: TransactionType = this.dialogData.category.transactionType ?? 'expense';
-    this.selectedType.set(initialType);
-    this.originalType = initialType;
+    const initialModel = this.formModel();
+    this.originalAmount = initialModel.amount;
+    this.originalDate = new Date(initialModel.selectedDate ?? new Date());
+    this.originalComment = initialModel.comment.trim();
+    this.originalSubcategory = initialModel.subcategory.trim();
+    this.originalIsRecurring = initialModel.isRecurring;
+    this.originalRecurringDayOfMonth = initialModel.recurringDayOfMonth ?? new Date().getDate();
+  }
+
+  private createInitialModel(): TransactionFormModel {
     const existingTx = this.dialogData.transaction;
     if (existingTx) {
-      this.isEditMode = true;
-      this.amount = Math.abs(existingTx.amount);
-      this.selectedDate = new Date(existingTx.date);
-      this.comment = existingTx.comment ?? '';
-      this.subcategory = existingTx.subcategory ?? '';
-      this.isRecurring = Boolean(existingTx.recurringRuleId);
+      const selectedDate = new Date(existingTx.date);
+      let recurringDayOfMonth = new Date().getDate();
       if (existingTx.recurringRuleId) {
         const existingRule = this.recurringRuleService
           ?.rules()
           .find((r) => r.id === existingTx.recurringRuleId);
-        this.recurringDayOfMonth = existingRule?.dayOfMonth ?? this.selectedDate.getDate();
+        recurringDayOfMonth = existingRule?.dayOfMonth ?? selectedDate.getDate();
       }
+      return {
+        amount: Math.abs(existingTx.amount),
+        isRecurring: Boolean(existingTx.recurringRuleId),
+        recurringDayOfMonth,
+        subcategory: existingTx.subcategory ?? '',
+        comment: existingTx.comment ?? '',
+        selectedDate,
+      };
     }
-    this.originalAmount = this.amount;
-    this.originalDate = new Date(this.selectedDate);
-    this.originalComment = this.comment.trim();
-    this.originalSubcategory = this.subcategory.trim();
-    this.originalIsRecurring = this.isRecurring;
-    this.originalRecurringDayOfMonth = this.recurringDayOfMonth;
+
+    return {
+      amount: null,
+      isRecurring: false,
+      recurringDayOfMonth: new Date().getDate(),
+      subcategory: '',
+      comment: '',
+      selectedDate: new Date(),
+    };
   }
 
   private sameDay(a: Date, b: Date): boolean {
@@ -429,10 +459,6 @@ export class TransactionFormComponent implements AfterViewInit {
       a.getMonth() === b.getMonth() &&
       a.getDate() === b.getDate()
     );
-  }
-
-  protected get transactionType(): TransactionType {
-    return this.selectedType();
   }
 
   ngAfterViewInit(): void {
@@ -456,39 +482,48 @@ export class TransactionFormComponent implements AfterViewInit {
   }
 
   protected selectCategory(category: Category): void {
-    this.selectedCategory = category;
-    this.selectedType.set(category.transactionType ?? 'expense');
-    this.subcategory = '';
+    this.selectedCategory.set(category);
+    this.formModel.update((model) => ({ ...model, subcategory: '' }));
   }
 
   protected selectSubcategoryChip(name: string): void {
-    this.subcategory = this.subcategory === name ? '' : name;
+    this.formModel.update((model) => ({
+      ...model,
+      subcategory: model.subcategory === name ? '' : name,
+    }));
   }
 
   protected async save(): Promise<void> {
-    if (!this.canSave || !this.amount || !this.selectedDate) {
+    if (!this.canSave()) {
       return;
     }
-    const trimmedSubcategory = this.subcategory.trim();
-    if (trimmedSubcategory) {
-      await this.subcategoryService.upsertSubcategoryAsync(
-        this.selectedCategory.id,
-        trimmedSubcategory,
-      );
-    }
-    const signedAmount =
-      this.transactionType === 'expense' ? -Math.abs(this.amount) : Math.abs(this.amount);
-    this.dialogRef.close({
-      categoryId: this.selectedCategory.id,
-      amount: signedAmount,
-      type: this.transactionType,
-      date: this.selectedDate.toISOString(),
-      comment: this.comment,
-      subcategory: trimmedSubcategory || undefined,
-      accountId: 'default',
-      transaction: this.isEditMode ? this.dialogData.transaction : undefined,
-      isRecurring: this.isRecurring,
-      recurringDayOfMonth: this.recurringDayOfMonth,
+    await submit(this.transactionForm, async () => {
+      const model = this.formModel();
+      if (model.amount === null || !model.selectedDate) {
+        return;
+      }
+      const trimmedSubcategory = model.subcategory.trim();
+      if (trimmedSubcategory) {
+        await this.subcategoryService.upsertSubcategoryAsync(
+          this.selectedCategory().id,
+          trimmedSubcategory,
+        );
+      }
+      const transactionType = this.selectedType();
+      const signedAmount =
+        transactionType === 'expense' ? -Math.abs(model.amount) : Math.abs(model.amount);
+      this.dialogRef.close({
+        categoryId: this.selectedCategory().id,
+        amount: signedAmount,
+        type: transactionType,
+        date: model.selectedDate.toISOString(),
+        comment: model.comment,
+        subcategory: trimmedSubcategory || undefined,
+        accountId: 'default',
+        transaction: this.isEditMode ? this.dialogData.transaction : undefined,
+        isRecurring: model.isRecurring,
+        recurringDayOfMonth: model.recurringDayOfMonth ?? this.originalRecurringDayOfMonth,
+      });
     });
   }
 
@@ -497,7 +532,7 @@ export class TransactionFormComponent implements AfterViewInit {
   }
 
   protected onEnterSave(event: Event): void {
-    if (!this.canSave) {
+    if (!this.canSave()) {
       return;
     }
     event.preventDefault();
