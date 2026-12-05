@@ -62,7 +62,7 @@ import { BudgetOverviewSectionComponent } from '../budget-overview-section/budge
             [categories]="state.expenseCategories()"
             [categorySpendingMap]="state.agg.categorySpendingMap()"
             [canCopyFromPrevious]="!!state.agg.selectedPreviousPeriodSummary()"
-            [getControl]="state.getCategoryControl"
+            [getField]="state.getCategoryField"
             (copyFromPrevious)="state.copyLimitsFromPreviousMonth()"
             (editCategory)="editCategory($event)"
           />

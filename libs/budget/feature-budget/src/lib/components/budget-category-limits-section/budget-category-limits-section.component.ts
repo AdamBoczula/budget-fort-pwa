@@ -2,7 +2,7 @@
 // spec: docs/specs/budget/planowanie-budzetu.md
 
 import { Component, input, output } from '@angular/core';
-import type { FormControl } from '@angular/forms';
+import type { FieldTree } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -45,16 +45,18 @@ import { BudgetCategoryCardComponent } from '../budget-category-card/budget-cate
             </mat-expansion-panel-header>
 
             @for (category of categories(); track category.id) {
-              <mat-card class="category-limits-section__card" appearance="outlined">
-                <mat-card-content>
-                  <budget-category-card
-                    [category]="category"
-                    [spending]="categorySpendingMap().get(category.id)"
-                    [control]="getControl()(category.id)"
-                    (editCategory)="editCategory.emit(category)"
-                  />
-                </mat-card-content>
-              </mat-card>
+              @if (getField()(category.id); as limitField) {
+                <mat-card class="category-limits-section__card" appearance="outlined">
+                  <mat-card-content>
+                    <budget-category-card
+                      [category]="category"
+                      [spending]="categorySpendingMap().get(category.id)"
+                      [field]="limitField"
+                      (editCategory)="editCategory.emit(category)"
+                    />
+                  </mat-card-content>
+                </mat-card>
+              }
             }
           </mat-expansion-panel>
         </mat-accordion>
@@ -67,7 +69,8 @@ export class BudgetCategoryLimitsSectionComponent {
   readonly categories = input.required<Category[]>();
   readonly categorySpendingMap = input.required<Map<string, CategorySpendingSummary>>();
   readonly canCopyFromPrevious = input<boolean>(false);
-  readonly getControl = input.required<(categoryId: string) => FormControl<number | null>>();
+  readonly getField =
+    input.required<(categoryId: string) => FieldTree<number | null> | undefined>();
 
   readonly copyFromPrevious = output<void>();
   readonly editCategory = output<Category>();

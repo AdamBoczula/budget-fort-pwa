@@ -2,8 +2,7 @@
 // spec: docs/specs/budget/poprawa-ux-ui-mvp.md
 
 import { Component, inject, input, output } from '@angular/core';
-import type { FormControl } from '@angular/forms';
-import { ReactiveFormsModule } from '@angular/forms';
+import { FieldTree, FormField } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -14,13 +13,7 @@ import { CurrencyService } from '@currency';
 
 @Component({
   selector: 'budget-category-card',
-  imports: [
-    ReactiveFormsModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatIconModule,
-  ],
+  imports: [FormField, MatButtonModule, MatFormFieldModule, MatInputModule, MatIconModule],
   template: `
     <div class="category-card">
       <div class="category-card__row">
@@ -62,14 +55,13 @@ import { CurrencyService } from '@currency';
         <input
           matInput
           type="number"
-          min="0"
           step="1"
           inputmode="numeric"
           [attr.aria-label]="'Limit dla ' + category().name"
-          [formControl]="control()"
+          [formField]="field()"
         />
         <span matTextSuffix>{{ currencySymbol }}</span>
-        @if (control().hasError('min')) {
+        @if (field()().getError('min') && field()().touched()) {
           <mat-error>Limit nie może być ujemny</mat-error>
         }
       </mat-form-field>
@@ -82,7 +74,7 @@ export class BudgetCategoryCardComponent {
 
   readonly category = input.required<Category>();
   readonly spending = input<CategorySpendingSummary>();
-  readonly control = input.required<FormControl<number | null>>();
+  readonly field = input.required<FieldTree<number | null>>();
   readonly editCategory = output<void>();
 
   protected readonly currencySymbol = this.currencyService.getSymbol();

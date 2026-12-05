@@ -1,5 +1,5 @@
-import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, inject, signal } from '@angular/core';
+import { form, FormField, required, submit, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,10 +15,41 @@ export type SubcategoryEditDialogResult = {
   subcategory: Subcategory;
 };
 
+type SubcategoryEditFormModel = {
+  name: string;
+};
+
 @Component({
   selector: 'transaction-subcategory-edit-dialog',
-  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
-  templateUrl: './subcategory-edit-dialog.html',
+  imports: [FormField, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
+  template: `
+    <h2 mat-dialog-title i18n="@@subcategoryEditDialog.title">
+      {{ isEditMode ? 'Edytuj podkategorię' : 'Dodaj podkategorię' }}
+    </h2>
+
+    <mat-dialog-content>
+      <mat-form-field appearance="outline" class="full-width" floatLabel="always">
+        <mat-label i18n="@@subcategoryEditDialog.name">Nazwa podkategorii</mat-label>
+        <input matInput [formField]="subcategoryForm.name" (keydown.enter)="onEnterSave($event)" />
+      </mat-form-field>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" (click)="cancel()" i18n="@@subcategoryEditDialog.cancel">
+        Anuluj
+      </button>
+      <button
+        mat-flat-button
+        type="button"
+        color="primary"
+        [disabled]="!canSave()"
+        (click)="save()"
+        i18n="@@subcategoryEditDialog.save"
+      >
+        {{ isEditMode ? 'Zapisz' : 'Dodaj' }}
+      </button>
+    </mat-dialog-actions>
+  `,
   styleUrl: './subcategory-edit-dialog.scss',
 })
 export class SubcategoryEditDialogComponent {
@@ -26,33 +57,52 @@ export class SubcategoryEditDialogComponent {
   private readonly dialogData = inject<SubcategoryEditDialogData>(MAT_DIALOG_DATA);
   private readonly subcategoryService = inject(SubcategoryService);
 
-  protected readonly isEditMode = !!this.dialogData.subcategory;
+  protected readonly isEditMode = Boolean(this.dialogData.subcategory);
+  protected readonly categoryId = this.dialogData.categoryId;
 
-  protected name = this.dialogData.subcategory?.name ?? '';
-  protected categoryId = this.dialogData.categoryId;
+  protected readonly formModel = signal<SubcategoryEditFormModel>({
+    name: this.dialogData.subcategory?.name ?? '',
+  });
 
-  protected get canSave(): boolean {
-    return this.name.trim().length > 0 && !!this.categoryId;
+  protected readonly subcategoryForm = form(this.formModel, (s) => {
+    required(s.name);
+    validate(s.name, ({ value }) => (value().trim().length > 0 ? undefined : { kind: 'blank' }));
+  });
+
+  protected readonly canSave = computed(
+    () => this.subcategoryForm().valid() && Boolean(this.categoryId),
+  );
+
+  protected onEnterSave(event: Event): void {
+    if (!this.canSave()) {
+      return;
+    }
+    event.preventDefault();
+    void this.save();
   }
 
   protected async save(): Promise<void> {
-    if (!this.canSave) {
+    if (!this.canSave()) {
       return;
     }
 
-    if (this.isEditMode && this.dialogData.subcategory) {
-      const updated: Subcategory = {
-        ...this.dialogData.subcategory,
-        name: this.name.trim(),
-      };
-      await this.subcategoryService.updateSubcategoryAsync(updated);
-      this.dialogRef.close({ subcategory: updated });
-    } else {
-      await this.subcategoryService.upsertSubcategoryAsync(this.categoryId, this.name.trim());
-      this.dialogRef.close({
-        subcategory: { id: '', categoryId: this.categoryId, name: this.name.trim() },
-      });
-    }
+    await submit(this.subcategoryForm, async () => {
+      const trimmedName = this.formModel().name.trim();
+
+      if (this.isEditMode && this.dialogData.subcategory) {
+        const updated: Subcategory = {
+          ...this.dialogData.subcategory,
+          name: trimmedName,
+        };
+        await this.subcategoryService.updateSubcategoryAsync(updated);
+        this.dialogRef.close({ subcategory: updated });
+      } else {
+        await this.subcategoryService.upsertSubcategoryAsync(this.categoryId, trimmedName);
+        this.dialogRef.close({
+          subcategory: { id: '', categoryId: this.categoryId, name: trimmedName },
+        });
+      }
+    });
   }
 
   protected cancel(): void {

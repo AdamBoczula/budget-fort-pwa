@@ -5,7 +5,6 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { ReactiveFormsModule } from '@angular/forms';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { CategoryService, Category, TransactionService } from '@data-access-transaction';
@@ -142,7 +141,7 @@ describe('SettingsBudgetScreenComponent', () => {
     });
 
     await TestBed.configureTestingModule({
-      imports: [SettingsBudgetScreenComponent, ReactiveFormsModule],
+      imports: [SettingsBudgetScreenComponent],
       providers: [
         provideRouter([]),
         provideNativeDateAdapter(),
@@ -289,7 +288,7 @@ describe('SettingsBudgetScreenComponent', () => {
     await setup();
     const curMonthKey = getCurrentMonthKey();
 
-    fixture.componentInstance.state.getCategoryControl('2').setValue(0);
+    fixture.componentInstance.state.setCategoryLimit('2', 0);
     fixture.detectChanges();
 
     await fixture.componentInstance.onSave();
@@ -304,7 +303,7 @@ describe('SettingsBudgetScreenComponent', () => {
     await setup();
     const curMonthKey = getCurrentMonthKey();
 
-    fixture.componentInstance.state.getCategoryControl('2').setValue(800);
+    fixture.componentInstance.state.setCategoryLimit('2', 800);
     fixture.detectChanges();
 
     await fixture.componentInstance.onSave();
@@ -328,8 +327,8 @@ describe('SettingsBudgetScreenComponent', () => {
       ],
     });
 
-    fixture.componentInstance.state.getCategoryControl('1').setValue(0);
-    fixture.componentInstance.state.getCategoryControl('2').setValue(0);
+    fixture.componentInstance.state.setCategoryLimit('1', 0);
+    fixture.componentInstance.state.setCategoryLimit('2', 0);
     fixture.detectChanges();
 
     const agg = TestBed.inject(BudgetAggregationService);
@@ -338,8 +337,8 @@ describe('SettingsBudgetScreenComponent', () => {
     fixture.componentInstance.state.copyLimitsFromPreviousMonth();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.state.getCategoryControl('1').value).toBe(1500);
-    expect(fixture.componentInstance.state.getCategoryControl('2').value).toBe(500);
+    expect(fixture.componentInstance.state.getCategoryLimit('1')).toBe(1500);
+    expect(fixture.componentInstance.state.getCategoryLimit('2')).toBe(500);
   });
 
   // covers: docs/specs/budget/planowanie-budzetu.md — validation
@@ -349,13 +348,13 @@ describe('SettingsBudgetScreenComponent', () => {
     mockBudgetService.saveBudget.mockClear();
     mockCategoryBudgetService.save.mockClear();
 
-    const control = fixture.componentInstance.state.getCategoryControl('1');
-    control.setValue(-100);
-    control.markAsTouched();
+    fixture.componentInstance.state.setCategoryLimit('1', -100);
+    const field = fixture.componentInstance.state.getCategoryField('1');
+    field?.().markAsTouched();
     fixture.detectChanges();
 
-    expect(control.hasError('min')).toBe(true);
-    expect(fixture.componentInstance.state.categoryForm.invalid).toBe(true);
+    expect(field?.().getError('min')).toBeTruthy();
+    expect(fixture.componentInstance.state.categoryForm().invalid()).toBe(true);
 
     await fixture.componentInstance.onSave();
     await fixture.whenStable();
@@ -481,8 +480,8 @@ describe('SettingsBudgetScreenComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(state.getCategoryControl('1').value).toBe(0);
-    state.getCategoryControl('1').setValue(3000);
+    expect(state.getCategoryLimit('1')).toBe(0);
+    state.setCategoryLimit('1', 3000);
     fixture.detectChanges();
 
     await fixture.componentInstance.onSave();
@@ -498,8 +497,8 @@ describe('SettingsBudgetScreenComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(state.getCategoryControl('1').value).toBe(1500);
-    expect(state.getCategoryControl('2').value).toBe(500);
+    expect(state.getCategoryLimit('1')).toBe(1500);
+    expect(state.getCategoryLimit('2')).toBe(500);
   });
 
   // covers: docs/specs/budget/future-month-budget-planning.md#AC-6
@@ -510,7 +509,7 @@ describe('SettingsBudgetScreenComponent', () => {
     expect(stickyTotal).toBeTruthy();
     expect(stickyTotal.nativeElement.textContent).toMatch(/2\s*000/);
 
-    fixture.componentInstance.state.getCategoryControl('1').setValue(2500);
+    fixture.componentInstance.state.setCategoryLimit('1', 2500);
     fixture.detectChanges();
 
     expect(stickyTotal.nativeElement.textContent).toMatch(/3\s*000/);

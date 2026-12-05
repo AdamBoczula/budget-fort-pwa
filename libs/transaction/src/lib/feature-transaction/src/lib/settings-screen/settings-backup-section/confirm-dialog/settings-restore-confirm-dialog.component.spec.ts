@@ -80,6 +80,15 @@ describe('SettingsRestoreConfirmDialogComponent', () => {
     expect(submitBtn.classList.contains('restore-dialog__confirm-btn')).toBe(true);
   });
 
+  function setConfirmationPhrase(value: string): void {
+    const input = fixture.nativeElement.querySelector(
+      '[data-testid="restore-confirm-input"]',
+    ) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+  }
+
   // covers: docs/specs/settings/data-export-import.md#AC-2
   // covers: docs/specs/settings/data-export-import.md#AC-3
   it('should unlock submit button when guest types "użytkownik gość" (case-insensitive and trimmed)', () => {
@@ -88,12 +97,23 @@ describe('SettingsRestoreConfirmDialogComponent', () => {
     );
     expect(submitBtn.disabled).toBe(true);
 
-    component.onInputChange('niewlasciwy tekst');
-    fixture.detectChanges();
+    setConfirmationPhrase('niewlasciwy tekst');
     expect(submitBtn.disabled).toBe(true);
 
-    component.onInputChange('  Użytkownik Gość  ');
-    fixture.detectChanges();
+    setConfirmationPhrase('  Użytkownik Gość  ');
+    expect(submitBtn.disabled).toBe(false);
+
+    submitBtn.click();
+    expect(mockDialogRef.close).toHaveBeenCalledWith(true);
+  });
+
+  // covers: docs/specs/settings/data-export-import.md#AC-2
+  // covers: docs/specs/settings/data-export-import.md#AC-3
+  it('should also accept English "guest user" phrase in guest mode', () => {
+    const submitBtn = fixture.nativeElement.querySelector(
+      '[data-testid="restore-confirm-submit-btn"]',
+    );
+    setConfirmationPhrase('  Guest User  ');
     expect(submitBtn.disabled).toBe(false);
 
     submitBtn.click();
@@ -112,12 +132,10 @@ describe('SettingsRestoreConfirmDialogComponent', () => {
     expect(component.displayExpectedPhrase()).toBe('user@example.com');
     expect(submitBtn.disabled).toBe(true);
 
-    component.onInputChange('użytkownik gość');
-    fixture.detectChanges();
+    setConfirmationPhrase('użytkownik gość');
     expect(submitBtn.disabled).toBe(true);
 
-    component.onInputChange('  User@Example.com ');
-    fixture.detectChanges();
+    setConfirmationPhrase('  User@Example.com ');
     expect(submitBtn.disabled).toBe(false);
 
     submitBtn.click();

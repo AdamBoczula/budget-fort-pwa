@@ -64,7 +64,7 @@ describe('LoginComponent', () => {
   it('should call loginWithEmail and navigate to returnUrl on valid form submission', async () => {
     mockAuthService.loginWithEmail.mockResolvedValueOnce(undefined);
 
-    component.loginForm.setValue({
+    component.formModel.set({
       email: 'user@example.com',
       password: 'mypassword',
     });
@@ -76,6 +76,34 @@ describe('LoginComponent', () => {
       password: 'mypassword',
     });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/settings', { replaceUrl: true });
+  });
+
+  // covers: docs/specs/auth/01-firebase-authentication.md#AC-1
+  it('should validate email and required fields, disable submit when invalid, and mark touched on invalid submit', async () => {
+    const submitBtn = fixture.nativeElement.querySelector(
+      '.bf-login-form__submit',
+    ) as HTMLButtonElement;
+    expect(submitBtn.disabled).toBe(true);
+
+    component.formModel.set({
+      email: 'invalid-email',
+      password: '',
+    });
+    fixture.detectChanges();
+
+    expect(component.loginForm().invalid()).toBe(true);
+    expect(component.loginForm.email().getError('email')).toBeTruthy();
+    expect(component.loginForm.password().getError('required')).toBeTruthy();
+    expect(submitBtn.disabled).toBe(true);
+
+    await component.onSubmit();
+    fixture.detectChanges();
+
+    expect(mockAuthService.loginWithEmail).not.toHaveBeenCalled();
+    expect(component.loginForm.email().touched()).toBe(true);
+    expect(component.loginForm.password().touched()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Wprowadź poprawny adres email');
+    expect(fixture.nativeElement.textContent).toContain('Hasło jest wymagane');
   });
 
   // covers: docs/specs/auth/01-firebase-authentication.md#AC-4

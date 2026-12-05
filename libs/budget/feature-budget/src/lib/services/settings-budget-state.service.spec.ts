@@ -35,6 +35,21 @@ const MOCK_CATEGORIES: Category[] = [
   },
 ];
 
+type SettingsBudgetSetupResult = {
+  service: SettingsBudgetStateService;
+  mockBudgetService: {
+    saveBudget: ReturnType<typeof vi.fn>;
+  };
+  mockCategoryBudgetService: {
+    getByMonth: ReturnType<typeof vi.fn>;
+    save: ReturnType<typeof vi.fn>;
+    deleteByCategoryId: ReturnType<typeof vi.fn>;
+  };
+  mockBudgetState: {
+    reload: ReturnType<typeof vi.fn>;
+  };
+};
+
 describe('SettingsBudgetStateService', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -45,7 +60,7 @@ describe('SettingsBudgetStateService', () => {
       string,
       Array<{ categoryId: string; categoryName: string; amount: number }>
     > = {},
-  ) {
+  ): SettingsBudgetSetupResult {
     const mockBudgetService = {
       saveBudget: vi.fn().mockResolvedValue(undefined),
     };
@@ -178,14 +193,17 @@ describe('SettingsBudgetStateService', () => {
     service.goToNext();
     TestBed.flushEffects();
     await vi.waitFor(() => {
-      expect(service.getCategoryControl('1').value).toBe(0);
+      expect(service.getCategoryLimit('1')).toBe(0);
     });
 
-    service.getCategoryControl('1').setValue(-10);
+    service.setCategoryLimit('1', -10);
+    expect(service.categoryForm().invalid()).toBe(true);
+    expect(service.getCategoryField('1')?.().getError('min')).toBeTruthy();
     expect(await service.save()).toBe('invalid');
     expect(mockBudgetService.saveBudget).not.toHaveBeenCalled();
 
-    service.getCategoryControl('1').setValue(2400);
+    service.setCategoryLimit('1', 2400);
+    expect(service.categoryForm().invalid()).toBe(false);
     expect(await service.save()).toBe('saved');
     expect(mockBudgetService.saveBudget).toHaveBeenCalledWith(2400, '2027-01');
     expect(mockCategoryBudgetService.save).toHaveBeenCalledWith('1', 'Jedzenie', 2400, '2027-01');

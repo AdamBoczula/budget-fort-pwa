@@ -2,7 +2,7 @@
 // spec: docs/specs/sync/03-household-invite-link.md
 
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { form, FormField, maxLength, required, submit, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -10,9 +10,13 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '@data-access-auth';
 import { buildInviteUrl, SyncEngineService, SyncState } from '@data-access-sync';
 
+type JoinHouseholdFormModel = {
+  inviteCode: string;
+};
+
 @Component({
   selector: 'transaction-settings-household-section',
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [FormField, MatButtonModule, MatIconModule, MatTooltipModule],
   template: `
     <section class="household-section" data-testid="settings-household-section">
       <div class="household-section__header">
@@ -97,16 +101,14 @@ import { buildInviteUrl, SyncEngineService, SyncState } from '@data-access-sync'
                 class="household-section__input"
                 placeholder="Wpisz kod (np. BF89X2)"
                 i18n-placeholder="@@settingsHousehold.inputPlaceholder"
-                [value]="inviteCodeInput()"
-                (input)="onInviteCodeInput($event)"
-                maxlength="10"
+                [formField]="joinForm.inviteCode"
                 data-testid="join-household-input"
               />
               <button
                 mat-flat-button
                 color="primary"
                 type="button"
-                [disabled]="!inviteCodeInput().trim() || isJoining()"
+                [disabled]="!canJoin()"
                 (click)="joinHousehold()"
                 data-testid="join-household-btn"
                 i18n="@@settingsHousehold.joinBtn"
@@ -144,14 +146,18 @@ export class SettingsHouseholdSectionComponent {
   readonly membersCount = computed(() => this.currentHousehold()?.members?.length ?? 1);
   readonly inviteCode = computed(() => this.currentHousehold()?.inviteCode || '—');
 
-  readonly inviteCodeInput = signal('');
+  readonly joinFormModel = signal<JoinHouseholdFormModel>({ inviteCode: '' });
+  readonly joinForm = form(this.joinFormModel, (s) => {
+    required(s.inviteCode);
+    maxLength(s.inviteCode, 10);
+    validate(s.inviteCode, ({ value }) =>
+      value().trim().length > 0 ? undefined : { kind: 'blank' },
+    );
+  });
+
   readonly isJoining = signal(false);
   readonly errorMessage = signal<string | null>(null);
-
-  onInviteCodeInput(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    this.inviteCodeInput.set(target.value);
-  }
+  readonly canJoin = computed(() => this.joinForm().valid() && !this.isJoining());
 
   async copyInviteCode(): Promise<void> {
     const code = this.inviteCode();
@@ -197,23 +203,32 @@ export class SettingsHouseholdSectionComponent {
   }
 
   async joinHousehold(): Promise<void> {
-    const code = this.inviteCodeInput().trim();
-    if (!code) {
+    if (!this.canJoin()) {
       return;
     }
 
-    this.isJoining.set(true);
-    this.errorMessage.set(null);
+    await submit(this.joinForm, async () => {
+      const code = this.joinFormModel().inviteCode.trim();
+      if (!code) {
+        return;
+      }
 
-    try {
-      await this.syncEngine.joinHousehold(code);
-      this.inviteCodeInput.set('');
-      this.snackBar.open('Pomyślnie dołączono do gospodarstwa domowego!', 'OK', { duration: 4000 });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Nie udało się dołączyć do gospodarstwa.';
-      this.errorMessage.set(msg);
-    } finally {
-      this.isJoining.set(false);
-    }
+      this.isJoining.set(true);
+      this.errorMessage.set(null);
+
+      try {
+        await this.syncEngine.joinHousehold(code);
+        this.joinFormModel.set({ inviteCode: '' });
+        this.joinForm().reset();
+        this.snackBar.open('Pomyślnie dołączono do gospodarstwa domowego!', 'OK', {
+          duration: 4000,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Nie udało się dołączyć do gospodarstwa.';
+        this.errorMessage.set(msg);
+      } finally {
+        this.isJoining.set(false);
+      }
+    });
   }
 }

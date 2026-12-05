@@ -109,10 +109,25 @@ describe('SettingsHouseholdSectionComponent', () => {
   });
 
   // covers: docs/specs/sync/02-multi-user-household.md#AC-4
-  it('should join household when valid invite code is submitted', async () => {
+  it('should disable join button for empty or whitespace-only invite code', async () => {
     const { fixture } = await renderComponent();
 
+    const joinBtn = screen.getByTestId('join-household-btn');
+    expect(joinBtn).toBeDisabled();
+
     const input = screen.getByTestId('join-household-input');
+    fireEvent.input(input, { target: { value: '   ' } });
+    fixture.detectChanges();
+
+    expect(joinBtn).toBeDisabled();
+    expect(mockSyncEngine.joinHousehold).not.toHaveBeenCalled();
+  });
+
+  // covers: docs/specs/sync/02-multi-user-household.md#AC-4
+  it('should join household when valid invite code is submitted and clear input', async () => {
+    const { fixture } = await renderComponent();
+
+    const input = screen.getByTestId('join-household-input') as HTMLInputElement;
     fireEvent.input(input, { target: { value: 'BF9900' } });
     fixture.detectChanges();
 
@@ -124,6 +139,7 @@ describe('SettingsHouseholdSectionComponent', () => {
 
     await waitFor(() => {
       expect(mockSyncEngine.joinHousehold).toHaveBeenCalledWith('BF9900');
+      expect(input.value).toBe('');
       expect(mockSnackBar.open).toHaveBeenCalledWith(
         'Pomyślnie dołączono do gospodarstwa domowego!',
         'OK',

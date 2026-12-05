@@ -41,7 +41,7 @@ describe('RegisterComponent', () => {
   it('should call registerWithEmail and navigate to verify-email on valid registration', async () => {
     mockAuthService.registerWithEmail.mockResolvedValueOnce(undefined);
 
-    component.registerForm.setValue({
+    component.formModel.set({
       email: 'newuser@example.com',
       password: 'password123',
       confirmPassword: 'password123',
@@ -59,13 +59,28 @@ describe('RegisterComponent', () => {
   });
 
   it('should fail validation if passwords do not match', () => {
-    component.registerForm.setValue({
+    component.formModel.set({
       email: 'newuser@example.com',
       password: 'password123',
       confirmPassword: 'differentpassword',
     });
 
-    expect(component.registerForm.valid).toBe(false);
-    expect(component.registerForm.hasError('passwordMismatch')).toBe(true);
+    expect(component.registerForm().valid()).toBe(false);
+    expect(component.registerForm.confirmPassword().getError('passwordMismatch')).toBeTruthy();
+  });
+
+  it('should fail validation for short password and render mat-error on invalid submit', async () => {
+    component.formModel.set({
+      email: 'bad',
+      password: '123',
+      confirmPassword: '456',
+    });
+
+    await component.onSubmit();
+    fixture.detectChanges();
+
+    expect(mockAuthService.registerWithEmail).not.toHaveBeenCalled();
+    expect(component.registerForm.password().getError('minLength')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Hasło musi mieć co najmniej 8 znaków');
   });
 });

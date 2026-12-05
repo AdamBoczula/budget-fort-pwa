@@ -1,7 +1,7 @@
 // spec: docs/specs/transaction/recurring-transactions.md
 
-import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, inject, signal } from '@angular/core';
+import { form, FormField, max, min, required, submit, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -14,10 +14,17 @@ export type RecurringEditDialogData = {
   rule?: RecurringTransactionRule;
 };
 
+type RecurringEditFormModel = {
+  categoryId: string;
+  amount: number | null;
+  dayOfMonth: number | null;
+  comment: string;
+};
+
 @Component({
   selector: 'transaction-recurring-edit-dialog',
   imports: [
-    FormsModule,
+    FormField,
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -34,7 +41,10 @@ export type RecurringEditDialogData = {
       <div class="dialog-fields">
         <mat-form-field appearance="outline" class="full-width">
           <mat-label i18n="@@recurringDialog.categoryLabel">Kategoria</mat-label>
-          <mat-select [(ngModel)]="categoryId" required data-testid="recurring-dialog-category">
+          <mat-select
+            [formField]="recurringForm.categoryId"
+            data-testid="recurring-dialog-category"
+          >
             @for (cat of categories(); track cat.id) {
               <mat-option [value]="cat.id">
                 <span class="category-option">
@@ -51,10 +61,8 @@ export type RecurringEditDialogData = {
           <input
             matInput
             type="number"
-            min="0.01"
             step="0.01"
-            [(ngModel)]="amount"
-            required
+            [formField]="recurringForm.amount"
             placeholder="0.00"
             data-testid="recurring-dialog-amount"
           />
@@ -65,10 +73,7 @@ export type RecurringEditDialogData = {
           <input
             matInput
             type="number"
-            min="1"
-            max="31"
-            [(ngModel)]="dayOfMonth"
-            required
+            [formField]="recurringForm.dayOfMonth"
             data-testid="recurring-dialog-day"
           />
         </mat-form-field>
@@ -78,7 +83,7 @@ export type RecurringEditDialogData = {
           <input
             matInput
             type="text"
-            [(ngModel)]="comment"
+            [formField]="recurringForm.comment"
             placeholder="np. Netflix, Czynsz"
             data-testid="recurring-dialog-comment"
           />
@@ -87,11 +92,14 @@ export type RecurringEditDialogData = {
     </mat-dialog-content>
 
     <mat-dialog-actions align="end" class="dialog-actions">
-      <button mat-button (click)="cancel()" i18n="@@recurringDialog.cancel">Anuluj</button>
+      <button mat-button type="button" (click)="cancel()" i18n="@@recurringDialog.cancel">
+        Anuluj
+      </button>
       <button
         mat-flat-button
+        type="button"
         (click)="save()"
-        [disabled]="!isValid"
+        [disabled]="!isValid()"
         color="primary"
         data-testid="recurring-dialog-save"
         i18n="@@recurringDialog.save"
@@ -108,43 +116,58 @@ export class RecurringEditDialogComponent {
   private readonly data = inject<RecurringEditDialogData>(MAT_DIALOG_DATA, { optional: true });
 
   protected readonly categories = this.categoryService.categories;
+  protected readonly isEditMode = Boolean(this.data?.rule);
 
-  protected isEditMode = false;
-  protected categoryId = '';
-  protected amount: number | null = null;
-  protected dayOfMonth = new Date().getDate();
-  protected comment = '';
+  protected readonly formModel = signal<RecurringEditFormModel>({
+    categoryId: this.data?.rule?.categoryId ?? '',
+    amount: this.data?.rule?.amount ?? null,
+    dayOfMonth: this.data?.rule?.dayOfMonth ?? new Date().getDate(),
+    comment: this.data?.rule?.comment ?? '',
+  });
 
-  constructor() {
-    if (this.data?.rule) {
-      this.isEditMode = true;
-      this.categoryId = this.data.rule.categoryId;
-      this.amount = this.data.rule.amount;
-      this.dayOfMonth = this.data.rule.dayOfMonth;
-      this.comment = this.data.rule.comment ?? '';
-    }
-  }
+  protected readonly recurringForm = form(this.formModel, (s) => {
+    required(s.categoryId);
 
-  protected get isValid(): boolean {
-    return (
-      Boolean(this.categoryId) &&
-      this.amount !== null &&
-      this.amount > 0 &&
-      this.dayOfMonth >= 1 &&
-      this.dayOfMonth <= 31
-    );
-  }
+    required(s.amount);
+    validate(s.amount, ({ value }) => {
+      const amount = value();
+      if (amount === null) {
+        return undefined;
+      }
+      return Number.isFinite(amount) && amount > 0 ? undefined : { kind: 'positive' };
+    });
 
-  protected save(): void {
-    if (!this.isValid) {
+    required(s.dayOfMonth);
+    min(s.dayOfMonth, 1);
+    max(s.dayOfMonth, 31);
+    validate(s.dayOfMonth, ({ value }) => {
+      const day = value();
+      if (day === null) {
+        return undefined;
+      }
+      return Number.isInteger(day) ? undefined : { kind: 'integer' };
+    });
+  });
+
+  protected readonly isValid = computed(() => this.recurringForm().valid());
+
+  protected async save(): Promise<void> {
+    if (!this.isValid()) {
       return;
     }
 
-    this.dialogRef.close({
-      categoryId: this.categoryId,
-      amount: this.amount,
-      dayOfMonth: this.dayOfMonth,
-      comment: this.comment.trim() || undefined,
+    await submit(this.recurringForm, async () => {
+      const model = this.formModel();
+      if (model.amount === null || model.dayOfMonth === null) {
+        return;
+      }
+
+      this.dialogRef.close({
+        categoryId: model.categoryId,
+        amount: model.amount,
+        dayOfMonth: model.dayOfMonth,
+        comment: model.comment.trim() || undefined,
+      });
     });
   }
 

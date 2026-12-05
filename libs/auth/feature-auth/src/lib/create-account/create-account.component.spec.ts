@@ -41,7 +41,7 @@ describe('CreateAccountComponent', () => {
   it('should call registerWithEmail and navigate to verify-email on valid registration', async () => {
     mockAuthService.registerWithEmail.mockResolvedValueOnce(undefined);
 
-    component.registerForm.setValue({
+    component.formModel.set({
       email: 'newuser@example.com',
       password: 'password123',
       confirmPassword: 'password123',
@@ -59,13 +59,34 @@ describe('CreateAccountComponent', () => {
   });
 
   it('should fail validation if passwords do not match', () => {
-    component.registerForm.setValue({
+    component.formModel.set({
       email: 'newuser@example.com',
       password: 'password123',
       confirmPassword: 'differentpassword',
     });
 
-    expect(component.registerForm.valid).toBe(false);
-    expect(component.registerForm.hasError('passwordMismatch')).toBe(true);
+    expect(component.registerForm().valid()).toBe(false);
+    expect(component.registerForm.confirmPassword().getError('passwordMismatch')).toBeTruthy();
+  });
+
+  it('should fail validation for invalid email or short password and render mat-error when touched', async () => {
+    component.formModel.set({
+      email: 'not-an-email',
+      password: 'short',
+      confirmPassword: 'other',
+    });
+    fixture.detectChanges();
+
+    expect(component.registerForm.email().getError('email')).toBeTruthy();
+    expect(component.registerForm.password().getError('minLength')).toBeTruthy();
+    expect(component.registerForm.confirmPassword().getError('passwordMismatch')).toBeTruthy();
+
+    await component.onSubmit();
+    fixture.detectChanges();
+
+    expect(mockAuthService.registerWithEmail).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Wprowadź poprawny adres email');
+    expect(fixture.nativeElement.textContent).toContain('Hasło musi mieć co najmniej 8 znaków');
+    expect(fixture.nativeElement.textContent).toContain('Hasła nie są identyczne');
   });
 });

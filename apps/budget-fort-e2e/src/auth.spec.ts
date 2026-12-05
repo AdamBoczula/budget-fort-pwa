@@ -16,8 +16,8 @@ test.describe('Authentication & Route Guard Flow', () => {
     // Login card should be visible
     await expect(page.locator('.bf-auth-page__card')).toBeVisible();
     await expect(page.locator('.bf-auth-page__logo')).toContainText('Budget Fort');
-    await expect(page.locator('input[formControlName="email"]')).toBeVisible();
-    await expect(page.locator('input[formControlName="password"]')).toBeVisible();
+    await expect(page.getByLabel(/Adres email/i)).toBeVisible();
+    await expect(page.getByLabel(/^Hasło/i)).toBeVisible();
     await expect(page.locator('.bf-google-btn')).toBeVisible();
     await expect(page.locator('.bf-auth-page__guest-btn')).toBeVisible();
   });
@@ -45,9 +45,9 @@ test.describe('Authentication & Route Guard Flow', () => {
     await registerLink.click();
 
     await expect(page).toHaveURL(/\/auth\/register/);
-    await expect(page.locator('input[formControlName="email"]')).toBeVisible();
-    await expect(page.locator('input[formControlName="password"]')).toBeVisible();
-    await expect(page.locator('input[formControlName="confirmPassword"]')).toBeVisible();
+    await expect(page.getByLabel(/Adres email/i)).toBeVisible();
+    await expect(page.getByLabel(/^Hasło/i)).toBeVisible();
+    await expect(page.getByLabel(/Powtórz hasło/i)).toBeVisible();
 
     // Check submit button is disabled initially
     const submitBtn = page.locator('button[type="submit"]');

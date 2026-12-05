@@ -1,8 +1,7 @@
 // spec: docs/specs/settings/data-export-import.md
 
 import { Component, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { form, FormField, required, validate } from '@angular/forms/signals';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -16,11 +15,14 @@ export interface SettingsRestoreConfirmDialogData {
   envelope: BackupFileEnvelope;
 }
 
+type RestoreConfirmFormModel = {
+  confirmationPhrase: string;
+};
+
 @Component({
   selector: 'transaction-settings-restore-confirm-dialog',
   imports: [
-    CommonModule,
-    FormsModule,
+    FormField,
     MatDialogModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -70,8 +72,7 @@ export interface SettingsRestoreConfirmDialogData {
         <mat-label i18n="@@settings.restoreInputLabel">Wpisz frazę potwierdzającą</mat-label>
         <input
           matInput
-          [ngModel]="confirmationInput()"
-          (ngModelChange)="onInputChange($event)"
+          [formField]="confirmForm.confirmationPhrase"
           [placeholder]="displayExpectedPhrase()"
           data-testid="restore-confirm-input"
           autocomplete="off"
@@ -79,9 +80,12 @@ export interface SettingsRestoreConfirmDialogData {
       </mat-form-field>
 
       <div class="restore-dialog__actions">
-        <button mat-button (click)="cancel()" i18n="@@settings.restoreCancelBtn">Anuluj</button>
+        <button mat-button type="button" (click)="cancel()" i18n="@@settings.restoreCancelBtn">
+          Anuluj
+        </button>
         <button
           mat-flat-button
+          type="button"
           color="warn"
           class="restore-dialog__confirm-btn"
           data-testid="restore-confirm-submit-btn"
@@ -102,7 +106,24 @@ export class SettingsRestoreConfirmDialogComponent {
   private readonly authState = inject(AuthState);
   private readonly appLanguage = inject(AppLanguageService);
 
-  public readonly confirmationInput = signal('');
+  public readonly formModel = signal<RestoreConfirmFormModel>({ confirmationPhrase: '' });
+
+  public readonly confirmForm = form(this.formModel, (s) => {
+    required(s.confirmationPhrase);
+    validate(s.confirmationPhrase, ({ value }) => {
+      const input = value().trim().toLowerCase();
+      const user = this.authState.currentUser();
+
+      if (user?.email) {
+        return input === user.email.trim().toLowerCase() ? undefined : { kind: 'phraseMismatch' };
+      }
+
+      // Accept both Polish and English guest confirmation phrases
+      return input === 'użytkownik gość' || input === 'guest user'
+        ? undefined
+        : { kind: 'phraseMismatch' };
+    });
+  });
 
   public readonly isPolish = this.appLanguage.isPolish;
 
@@ -114,17 +135,7 @@ export class SettingsRestoreConfirmDialogComponent {
     return this.isPolish() ? 'użytkownik gość' : 'guest user';
   });
 
-  public readonly isMatch = computed(() => {
-    const input = this.confirmationInput().trim().toLowerCase();
-    const user = this.authState.currentUser();
-
-    if (user?.email) {
-      return input === user.email.trim().toLowerCase();
-    }
-
-    // Dla gościa akceptujemy zarówno wersję polską jak i angielską
-    return input === 'użytkownik gość' || input === 'guest user';
-  });
+  public readonly isMatch = computed(() => this.confirmForm().valid());
 
   public readonly transactionsCount = computed(
     () => this.data?.envelope?.data?.transactions?.length ?? 0,
@@ -140,10 +151,6 @@ export class SettingsRestoreConfirmDialogComponent {
       (this.data?.envelope?.data?.budgets?.length ?? 0) +
       (this.data?.envelope?.data?.categoryBudgets?.length ?? 0),
   );
-
-  public onInputChange(val: string): void {
-    this.confirmationInput.set(val);
-  }
 
   public cancel(): void {
     this.dialogRef.close(false);

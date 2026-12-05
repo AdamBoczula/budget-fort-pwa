@@ -3,13 +3,14 @@
 
 import { Component, inject, signal } from '@angular/core';
 import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
+  email,
+  form,
+  FormField,
+  minLength,
+  required,
+  submit,
+  validate,
+} from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -19,20 +20,16 @@ import { getPendingInviteCode } from '@data-access-sync';
 import { AuthContainerComponent } from '../container/auth-container.component';
 import { AuthScreenStateService } from '../services/auth-screen-state.service';
 
-export const passwordMatchValidator: ValidatorFn = (
-  control: AbstractControl,
-): ValidationErrors | null => {
-  const password = control.get('password')?.value;
-  const confirmPassword = control.get('confirmPassword')?.value;
-  return password && confirmPassword && password !== confirmPassword
-    ? { passwordMismatch: true }
-    : null;
+type RegisterFormModel = {
+  email: string;
+  password: string;
+  confirmPassword: string;
 };
 
 @Component({
   selector: 'auth-create-account',
   imports: [
-    ReactiveFormsModule,
+    FormField,
     RouterLink,
     MatFormFieldModule,
     MatInputModule,
@@ -59,24 +56,20 @@ export const passwordMatchValidator: ValidatorFn = (
         </div>
       }
 
-      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="bf-create-account-form">
+      <form (submit)="onSubmit($event)" novalidate class="bf-create-account-form">
         <mat-form-field appearance="outline" class="bf-create-account-form__field">
           <mat-label i18n="@@auth.emailLabel">Adres email</mat-label>
           <input
             matInput
             type="email"
-            formControlName="email"
+            [formField]="registerForm.email"
             placeholder="twoj@email.com"
             autocomplete="email"
           />
-          @if (
-            registerForm.controls.email.hasError('required') && registerForm.controls.email.touched
-          ) {
+          @if (registerForm.email().getError('required') && registerForm.email().touched()) {
             <mat-error i18n="@@auth.emailRequired">Adres email jest wymagany</mat-error>
           }
-          @if (
-            registerForm.controls.email.hasError('email') && registerForm.controls.email.touched
-          ) {
+          @if (registerForm.email().getError('email') && registerForm.email().touched()) {
             <mat-error i18n="@@auth.emailInvalid">Wprowadź poprawny adres email</mat-error>
           }
         </mat-form-field>
@@ -86,7 +79,7 @@ export const passwordMatchValidator: ValidatorFn = (
           <input
             matInput
             [type]="screenState.hidePassword() ? 'password' : 'text'"
-            formControlName="password"
+            [formField]="registerForm.password"
             autocomplete="new-password"
           />
           <button
@@ -98,16 +91,10 @@ export const passwordMatchValidator: ValidatorFn = (
           >
             <mat-icon>{{ screenState.hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
           </button>
-          @if (
-            registerForm.controls.password.hasError('required') &&
-            registerForm.controls.password.touched
-          ) {
+          @if (registerForm.password().getError('required') && registerForm.password().touched()) {
             <mat-error i18n="@@auth.passwordRequired">Hasło jest wymagane</mat-error>
           }
-          @if (
-            registerForm.controls.password.hasError('minlength') &&
-            registerForm.controls.password.touched
-          ) {
+          @if (registerForm.password().getError('minLength') && registerForm.password().touched()) {
             <mat-error i18n="@@auth.passwordMinLength"
               >Hasło musi mieć co najmniej 8 znaków</mat-error
             >
@@ -119,7 +106,7 @@ export const passwordMatchValidator: ValidatorFn = (
           <input
             matInput
             [type]="screenState.hideConfirmPassword() ? 'password' : 'text'"
-            formControlName="confirmPassword"
+            [formField]="registerForm.confirmPassword"
             autocomplete="new-password"
           />
           <button
@@ -134,16 +121,16 @@ export const passwordMatchValidator: ValidatorFn = (
             }}</mat-icon>
           </button>
           @if (
-            registerForm.controls.confirmPassword.hasError('required') &&
-            registerForm.controls.confirmPassword.touched
+            registerForm.confirmPassword().getError('required') &&
+            registerForm.confirmPassword().touched()
           ) {
             <mat-error i18n="@@auth.confirmPasswordRequired"
               >Powtórzenie hasła jest wymagane</mat-error
             >
           }
           @if (
-            registerForm.hasError('passwordMismatch') &&
-            registerForm.controls.confirmPassword.touched
+            registerForm.confirmPassword().getError('passwordMismatch') &&
+            registerForm.confirmPassword().touched()
           ) {
             <mat-error i18n="@@auth.passwordMismatch">Hasła nie są identyczne</mat-error>
           }
@@ -154,7 +141,7 @@ export const passwordMatchValidator: ValidatorFn = (
           color="primary"
           type="submit"
           class="bf-create-account-form__submit"
-          [disabled]="registerForm.invalid || screenState.isLoading()"
+          [disabled]="registerForm().invalid() || screenState.isLoading()"
           i18n="@@auth.registerButton"
         >
           Zarejestruj się
@@ -170,26 +157,43 @@ export const passwordMatchValidator: ValidatorFn = (
   styleUrl: './create-account.component.scss',
 })
 export class CreateAccountComponent {
-  private readonly fb = inject(FormBuilder);
   readonly screenState = inject(AuthScreenStateService);
 
   readonly hasPendingInvite = signal<boolean>(!!getPendingInviteCode());
 
-  readonly registerForm = this.fb.nonNullable.group(
-    {
-      email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(8)]],
-      confirmPassword: ['', [Validators.required]],
-    },
-    { validators: [passwordMatchValidator] },
-  );
+  readonly formModel = signal<RegisterFormModel>({
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
 
-  async onSubmit(): Promise<void> {
-    if (this.registerForm.invalid) {
-      this.registerForm.markAllAsTouched();
+  readonly registerForm = form(this.formModel, (s) => {
+    required(s.email);
+    email(s.email);
+
+    required(s.password);
+    minLength(s.password, 8);
+
+    required(s.confirmPassword);
+    validate(s.confirmPassword, ({ value, valueOf }) => {
+      const password = valueOf(s.password);
+      const confirmPassword = value();
+      return password && confirmPassword && password !== confirmPassword
+        ? { kind: 'passwordMismatch' }
+        : undefined;
+    });
+  });
+
+  async onSubmit(event?: Event): Promise<void> {
+    event?.preventDefault();
+    if (this.registerForm().invalid()) {
+      this.registerForm().markAsTouched();
       return;
     }
-    const { email, password } = this.registerForm.getRawValue();
-    await this.screenState.registerWithEmail(email, password);
+
+    await submit(this.registerForm, async () => {
+      const { email: userEmail, password } = this.formModel();
+      await this.screenState.registerWithEmail(userEmail, password);
+    });
   }
 }

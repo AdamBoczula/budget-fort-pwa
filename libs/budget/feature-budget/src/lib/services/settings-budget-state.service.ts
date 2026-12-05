@@ -1,9 +1,8 @@
 // spec: docs/specs/budget/przeglad-historii-budzetu.md
 // spec: docs/specs/budget/future-month-budget-planning.md
 
-import { computed, DestroyRef, effect, inject, resource, Service, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormRecord, Validators } from '@angular/forms';
+import { computed, effect, inject, resource, Service, signal } from '@angular/core';
+import { applyEach, FieldTree, form, min } from '@angular/forms/signals';
 import { CurrencyService } from '@currency';
 import {
   BudgetService,
@@ -46,7 +45,12 @@ export class SettingsBudgetStateService {
   private readonly syncVersion = injectSyncVersion();
 
   readonly saving = signal(false);
-  readonly categoryForm = new FormRecord<FormControl<number | null>>({});
+  readonly categoryLimitsModel = signal<Record<string, number | null>>({});
+  readonly categoryForm = form(this.categoryLimitsModel, (limits) => {
+    applyEach(limits, (limit) => {
+      min(limit, 0);
+    });
+  });
 
   readonly periodMode = signal<BudgetPeriodMode>('month');
   readonly selectedYear = signal<number>(getCurrentPeriod().year);
@@ -187,13 +191,7 @@ export class SettingsBudgetStateService {
   readonly loading = computed(() => !this.initialLoadComplete());
 
   constructor() {
-    const destroyRef = inject(DestroyRef);
-
-    this.categoryForm.valueChanges
-      .pipe(takeUntilDestroyed(destroyRef))
-      .subscribe(() => this.agg.bumpFormVersion());
-
-    this.agg.setFormValueFn(() => this.categoryForm.value as Record<string, number | null>);
+    this.agg.setFormValueFn(() => this.categoryLimitsModel());
 
     effect(() => {
       this.agg.transactions.set(this.transactionService.transactions());
@@ -239,17 +237,16 @@ export class SettingsBudgetStateService {
     });
   }
 
-  readonly getCategoryControl = (categoryId: string): FormControl<number | null> => {
-    if (!this.categoryForm.contains(categoryId)) {
-      this.categoryForm.addControl(
-        categoryId,
-        new FormControl<number | null>(0, {
-          validators: [Validators.min(0)],
-        }),
-      );
-    }
-    return this.categoryForm.controls[categoryId];
-  };
+  readonly getCategoryField = (categoryId: string): FieldTree<number | null, string> | undefined =>
+    this.categoryForm[categoryId];
+
+  getCategoryLimit(categoryId: string): number | null {
+    return this.categoryLimitsModel()[categoryId] ?? 0;
+  }
+
+  setCategoryLimit(categoryId: string, amount: number | null): void {
+    this.categoryLimitsModel.update((current) => ({ ...current, [categoryId]: amount }));
+  }
 
   goToPrevious(): void {
     if (this.periodMode() === 'year') {
@@ -301,9 +298,13 @@ export class SettingsBudgetStateService {
     if (!prev) {
       return;
     }
-    for (const cat of prev.categorySummaries) {
-      this.getCategoryControl(cat.categoryId).setValue(cat.limit > 0 ? cat.limit : 0);
-    }
+    this.categoryLimitsModel.update((current) => {
+      const next = { ...current };
+      for (const cat of prev.categorySummaries) {
+        next[cat.categoryId] = cat.limit > 0 ? cat.limit : 0;
+      }
+      return next;
+    });
   }
 
   reloadAfterCategoryChange(): void {
@@ -311,15 +312,15 @@ export class SettingsBudgetStateService {
   }
 
   async save(): Promise<SettingsBudgetSaveResult> {
-    if (this.categoryForm.invalid) {
-      this.categoryForm.markAllAsTouched();
+    if (this.categoryForm().invalid()) {
+      this.categoryForm().markAsTouched();
       return 'invalid';
     }
 
     this.saving.set(true);
     try {
       const monthKey = this.selectedMonthKey();
-      const formValues = this.categoryForm.value;
+      const formValues = this.categoryLimitsModel();
       const totalBudget = this.agg.overallBudget();
       await this.budgetService.saveBudget(totalBudget, monthKey);
 
@@ -356,37 +357,17 @@ export class SettingsBudgetStateService {
       budgetByCat.set(String(cb.categoryId), cb.amount);
     }
 
-    for (const id of Object.keys(this.categoryForm.controls)) {
-      const amount = budgetByCat.get(id) ?? 0;
-      this.categoryForm.controls[id].setValue(amount, { emitEvent: false });
-    }
-
+    const nextLimits: Record<string, number | null> = {};
     for (const cat of cats) {
-      const amount = budgetByCat.get(cat.id) ?? 0;
-      if (!this.categoryForm.contains(cat.id)) {
-        this.categoryForm.addControl(
-          cat.id,
-          new FormControl<number | null>(amount, {
-            validators: [Validators.min(0)],
-          }),
-          { emitEvent: false },
-        );
-      }
+      nextLimits[cat.id] = budgetByCat.get(cat.id) ?? 0;
     }
-
     for (const cb of budgets) {
       const id = String(cb.categoryId);
-      if (!this.categoryForm.contains(id)) {
-        this.categoryForm.addControl(
-          id,
-          new FormControl<number | null>(cb.amount, {
-            validators: [Validators.min(0)],
-          }),
-          { emitEvent: false },
-        );
+      if (!(id in nextLimits)) {
+        nextLimits[id] = cb.amount;
       }
     }
 
-    this.agg.bumpFormVersion();
+    this.categoryLimitsModel.set(nextLimits);
   }
 }
