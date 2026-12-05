@@ -5,6 +5,7 @@ import { provideNativeDateAdapter } from '@angular/material/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { TransactionFormComponent } from './transaction-form';
+import { TransactionFormStateService } from './transaction-form-state.service';
 import {
   Category,
   CategoryService,
@@ -216,41 +217,41 @@ describe('TransactionFormComponent', () => {
         provideNativeDateAdapter(),
       ],
     });
-    const component = fixture.componentInstance;
+    const state = fixture.debugElement.injector.get(TransactionFormStateService);
     const subcategoryInput = screen.getByLabelText('Podkategoria (opcjonalna)');
 
-    // Czekamy aż resource załaduje podkategorie
     await vi.waitFor(
       () => {
-        // @ts-expect-error — test accesses protected resource to verify loading status
-        expect(component.subcategories.status()).toBe('resolved');
+        expect(state.subcategories.status()).toBe('resolved');
       },
       { timeout: 3000 },
     );
 
     const user = userEvent.setup();
+    await user.click(subcategoryInput);
+
     const filterFor = async (query: string): Promise<string[]> => {
       await user.clear(subcategoryInput);
       if (query) {
         await user.type(subcategoryInput, query);
       }
-      // @ts-expect-error — test accesses protected computed for filtering logic
-      return component.filteredSubcategories().map((s) => s.name);
+      fixture.detectChanges();
+      return screen.getAllByRole('option').map((o) => o.textContent?.trim() ?? '');
     };
 
-    // Po wpisaniu 'uz' powinny pasować 'bluzy' (zawiera 'uz')
+    // Typing 'uz' should match 'bluzy' (contains 'uz')
     await expect(filterFor('uz')).resolves.toEqual(['bluzy']);
 
-    // Po wpisaniu 'but' powinny pasować 'buty'
+    // Typing 'but' should match 'buty'
     await expect(filterFor('but')).resolves.toEqual(['buty']);
 
-    // Po wpisaniu 'y' powinny pasować 'buty' i 'bluzy'
+    // Typing 'y' should match 'buty' and 'bluzy'
     await expect(filterFor('y')).resolves.toEqual(['buty', 'bluzy']);
 
-    // Po wpisaniu 'kurtkap' (ignorując spacje 'kurtka puchowa' -> 'kurtkapuchowa') powinna pasować 'kurtka puchowa'
+    // Typing 'kurtkap' (ignoring spaces: 'kurtka puchowa' -> 'kurtkapuchowa') should match 'kurtka puchowa'
     await expect(filterFor('kurtkap')).resolves.toEqual(['kurtka puchowa']);
 
-    // Po pustym zapytaniu wszystkie
+    // Empty query should return all subcategories
     await expect(filterFor('')).resolves.toHaveLength(3);
   });
 
@@ -421,14 +422,12 @@ describe('TransactionFormComponent', () => {
     });
 
     it('should enable save button when date is changed', async () => {
-      const { fixture } = await renderEditForm();
-      const component = fixture.componentInstance;
-      // @ts-expect-error — test updates protected formModel signal to simulate date change for isDirty check
-      component.formModel.update((model) => ({
-        ...model,
-        selectedDate: new Date(2026, 7, 14), // different day
-      }));
-      fixture.detectChanges();
+      const user = userEvent.setup();
+      await renderEditForm();
+      const dateInput = screen.getByLabelText('Data');
+      await user.clear(dateInput);
+      await user.type(dateInput, '08/14/2026');
+      await user.tab();
       expect(screen.getByRole('button', { name: /Zapisz/i })).not.toBeDisabled();
     });
 
@@ -672,24 +671,21 @@ describe('TransactionFormComponent', () => {
   it('should disable save button for zero or negative amount via Signal Forms validation', async () => {
     const user = userEvent.setup();
     const { fixture } = await renderForm(expenseCategory);
-    const component = fixture.componentInstance;
+    const state = fixture.debugElement.injector.get(TransactionFormStateService);
     const amountInput = screen.getByLabelText('Kwota');
 
     await user.type(amountInput, '0');
-    // @ts-expect-error — test verifies Signal Forms field validity
-    expect(component.transactionForm.amount().invalid()).toBe(true);
+    expect(state.transactionForm.amount().invalid()).toBe(true);
     expect(screen.getByRole('button', { name: /Zapisz/i })).toBeDisabled();
 
     await user.clear(amountInput);
     await user.type(amountInput, '-5');
-    // @ts-expect-error — test verifies Signal Forms field validity
-    expect(component.transactionForm.amount().invalid()).toBe(true);
+    expect(state.transactionForm.amount().invalid()).toBe(true);
     expect(screen.getByRole('button', { name: /Zapisz/i })).toBeDisabled();
 
     await user.clear(amountInput);
     await user.type(amountInput, '10');
-    // @ts-expect-error — test verifies Signal Forms field validity
-    expect(component.transactionForm.amount().valid()).toBe(true);
+    expect(state.transactionForm.amount().valid()).toBe(true);
     expect(screen.getByRole('button', { name: /Zapisz/i })).not.toBeDisabled();
   });
 

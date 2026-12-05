@@ -44,7 +44,7 @@ Cel: Dostosowanie architektury i kodu aplikacji **Budget Fort** przed przygotowa
 - [x] Zweryfikować współpracę `@angular/forms/signals` z kontrolkami Angular Material `22.0.6` (`MatDatepicker`, `MatAutocomplete`, `MatSlideToggle`, `MatFormField`) — potwierdzone wsparcie natywne (`FORM_FIELD` w `MatInput`/`MatSelect`/`MatDatepicker`) oraz interop `NG_VALUE_ACCESSOR`/`NG_VALIDATORS` dla `MatDatepicker`, `MatAutocomplete` i `MatSlideToggle`.
 - **Priorytet 1 (ścieżka pod demo):**
   - [x] Zmigrować `transaction-form.ts` z `FormsModule` (`[(ngModel)]`) na `Signal Forms`.
-  - [ ] Zrefaktorować `transaction-form.ts` (zbyt wiele odpowiedzialności i za dużo kodu w jednym pliku): wydzielić dedykowany serwis przejmujący logikę formularza/stanu oraz rozważyć podział widoku na mniejsze podsekcje w osobnych komponentach.
+  - [x] Zrefaktorować `transaction-form.ts` (zbyt wiele odpowiedzialności i za dużo kodu w jednym pliku): wydzielić dedykowany serwis przejmujący logikę formularza/stanu oraz rozważyć podział widoku na mniejsze podsekcje w osobnych komponentach.
   - [ ] Ujednolicić zduplikowane dialogi edycji kategorii (`feature-transaction` i `feature-budget`) i zmigrować formularz na `Signal Forms`.
 - [ ] **Priorytet 2 (pozostałe formularze w aplikacji):**
   - Zmigrować `subcategory-edit-dialog.ts`, `recurring-edit-dialog.ts`, `settings-recurring-section.ts`, `settings-household-section.ts`, `settings-restore-confirm-dialog.component.ts`.
