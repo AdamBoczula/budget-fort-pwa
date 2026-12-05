@@ -1,16 +1,18 @@
 // spec: docs/specs/transaction/recurring-transactions.md
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { RecurringRuleStore } from './recurring-rule-store';
 import { RecurringRuleService } from './recurring-rule.service';
+import { CategoryStore } from '../category/category-store';
 import { TransactionStore } from '../transaction/transaction-store';
 import { TransactionService } from '../transaction/transaction.service';
 import { Transaction } from '../model/transaction.type';
 import { getRecurringTransactionId } from '../model/recurring-rule.type';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class RecurringTransactionGeneratorService {
   private readonly ruleStore = inject(RecurringRuleStore);
   private readonly transactionStore = inject(TransactionStore);
+  private readonly categoryStore = inject(CategoryStore, { optional: true });
   private readonly transactionService = inject(TransactionService, { optional: true });
   private readonly recurringRuleService = inject(RecurringRuleService, { optional: true });
 
@@ -23,6 +25,9 @@ export class RecurringTransactionGeneratorService {
     if (activeRules.length === 0) {
       return [];
     }
+
+    const categories = (await this.categoryStore?.getCategoriesAsync()) ?? [];
+    const categoryTypeMap = new Map(categories.map((c) => [c.id, c.transactionType ?? 'expense']));
 
     const existingTransactions = await this.transactionStore.getTransactionsAsync();
     const existingIds = new Set(existingTransactions.map((t) => t.id));
@@ -60,10 +65,13 @@ export class RecurringTransactionGeneratorService {
 
         if (!existingIds.has(deterministicId)) {
           const dateStr = `${currentMonthStr}-${String(effectiveDay).padStart(2, '0')}`;
+          const transactionType = categoryTypeMap.get(rule.categoryId) ?? 'expense';
+          const signedAmount =
+            transactionType === 'income' ? Math.abs(rule.amount) : -Math.abs(rule.amount);
 
           const newTransaction: Transaction = {
             id: deterministicId,
-            amount: rule.amount,
+            amount: signedAmount,
             categoryId: rule.categoryId,
             accountId: rule.accountId,
             subcategory: rule.subcategory,

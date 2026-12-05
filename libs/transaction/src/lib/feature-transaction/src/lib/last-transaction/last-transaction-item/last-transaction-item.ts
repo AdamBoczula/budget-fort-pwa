@@ -1,7 +1,8 @@
 // spec: docs/qa/2026-10-21-ui-ux-audit.md
 // spec: docs/specs/budget/poprawa-ux-ui-mvp.md
+// spec: docs/specs/transaction/recurring-transactions.md
 
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -40,8 +41,7 @@ import { CurrencyService } from '@currency';
             @if (transaction().recurringRuleId) {
               <mat-icon
                 class="recurring-icon"
-                matTooltip="Wydatek cykliczny"
-                i18n-matTooltip="@@lastTransactions.recurringTooltip"
+                [matTooltip]="recurringTooltip()"
                 data-testid="last-transaction-item__recurring-icon"
                 >repeat</mat-icon
               >
@@ -115,4 +115,11 @@ export class LastTransactionItemComponent {
   category = input<Category>();
   edit = output<void>();
   deleteItem = output<void>();
+
+  protected readonly recurringTooltip = computed(() => {
+    const isIncome = this.category()?.transactionType === 'income' || this.transaction().amount > 0;
+    return isIncome
+      ? $localize`:@@lastTransactions.recurringIncomeTooltip:Przychód cykliczny`
+      : $localize`:@@lastTransactions.recurringTooltip:Wydatek cykliczny`;
+  });
 }

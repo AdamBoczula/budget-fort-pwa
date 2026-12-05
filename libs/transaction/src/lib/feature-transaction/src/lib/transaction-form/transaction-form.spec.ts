@@ -770,4 +770,56 @@ describe('TransactionFormComponent', () => {
     await user.tab();
     expect(screen.getByRole('button', { name: /Zapisz/i })).toBeDisabled();
   });
+
+  // covers: docs/specs/transaction/recurring-transactions.md#AC-1
+  it('should display recurring income toggle label and save positive recurring income', async () => {
+    const user = userEvent.setup();
+    const closeSpy = vi.fn();
+    await render(TransactionFormComponent, {
+      providers: [
+        { provide: MatDialogRef, useValue: { close: closeSpy, afterOpened: () => of(undefined) } },
+        { provide: MAT_DIALOG_DATA, useValue: { category: incomeCategory } },
+        { provide: CategoryService, useValue: mockService },
+        { provide: SubcategoryService, useValue: mockSubcategoryService },
+        provideNativeDateAdapter(),
+      ],
+    });
+
+    await user.type(screen.getByLabelText('Kwota'), '5000');
+    const toggle = screen.getByRole('switch', { name: /Ustaw jako przychód cykliczny/i });
+    expect(toggle).toBeInTheDocument();
+    await user.click(toggle);
+
+    const dayInput = screen.getByLabelText('Dzień miesiąca');
+    await user.clear(dayInput);
+    await user.type(dayInput, '10');
+
+    await user.click(screen.getByRole('button', { name: /Zapisz/i }));
+
+    expect(closeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 5000,
+        type: 'income',
+        isRecurring: true,
+        recurringDayOfMonth: 10,
+      }),
+    );
+  });
+
+  // covers: docs/specs/transaction/recurring-transactions.md#AC-1
+  it('should update recurring toggle label reactively when switching from expense to income category', async () => {
+    const user = userEvent.setup();
+    await renderForm(expenseCategory);
+
+    expect(
+      screen.getByRole('switch', { name: /Ustaw jako wydatek cykliczny/i }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Jedzenie/i }));
+    await user.click(screen.getByRole('menuitem', { name: /Zarobek/i }));
+
+    expect(
+      screen.getByRole('switch', { name: /Ustaw jako przychód cykliczny/i }),
+    ).toBeInTheDocument();
+  });
 });

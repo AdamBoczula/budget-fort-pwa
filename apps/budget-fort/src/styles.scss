@@ -58,6 +58,19 @@ app-root {
   }
 }
 
+/* Recurring dialog grouped category select panel */
+.mat-mdc-select-panel.recurring-category-select-panel {
+  max-height: 22rem;
+
+  .mat-mdc-optgroup-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
 html,
 html.theme-azure-blue {
   color-scheme: light;

@@ -52,6 +52,30 @@ describe('SettingsRecurringSectionComponent', () => {
       isActive: false,
       updatedAt: '2026-11-01T00:00:00.000Z',
     },
+    {
+      id: 'rule-salary',
+      amount: 5000,
+      categoryId: 'salary',
+      accountId: 'default',
+      comment: 'Pensja',
+      dayOfMonth: 10,
+      startDate: '2026-01-01',
+      lastGeneratedMonth: '2026-11',
+      isActive: true,
+      updatedAt: '2026-11-01T00:00:00.000Z',
+    },
+    {
+      id: 'rule-bonus',
+      amount: 300,
+      categoryId: 'salary',
+      accountId: 'default',
+      comment: 'Premia wstrzymana',
+      dayOfMonth: 25,
+      startDate: '2026-01-01',
+      lastGeneratedMonth: '2026-11',
+      isActive: false,
+      updatedAt: '2026-11-01T00:00:00.000Z',
+    },
   ];
 
   beforeEach(() => {
@@ -77,17 +101,50 @@ describe('SettingsRecurringSectionComponent', () => {
           provide: CategoryService,
           useValue: {
             categoryMap: signal({
-              housing: { id: 'housing', name: 'Mieszkanie', colorHex: '#3b82f6', icon: 'home' },
+              housing: {
+                id: 'housing',
+                name: 'Mieszkanie',
+                colorHex: '#3b82f6',
+                icon: 'home',
+                transactionType: 'expense',
+              },
               entertainment: {
                 id: 'entertainment',
                 name: 'Rozrywka',
                 colorHex: '#ec4899',
                 icon: 'movie',
+                transactionType: 'expense',
+              },
+              salary: {
+                id: 'salary',
+                name: 'Wynagrodzenie',
+                colorHex: '#16a34a',
+                icon: 'payments',
+                transactionType: 'income',
               },
             }).asReadonly(),
             getCategoriesAsync: vi.fn().mockResolvedValue([
-              { id: 'housing', name: 'Mieszkanie', colorHex: '#3b82f6', icon: 'home' },
-              { id: 'entertainment', name: 'Rozrywka', colorHex: '#ec4899', icon: 'movie' },
+              {
+                id: 'housing',
+                name: 'Mieszkanie',
+                colorHex: '#3b82f6',
+                icon: 'home',
+                transactionType: 'expense',
+              },
+              {
+                id: 'entertainment',
+                name: 'Rozrywka',
+                colorHex: '#ec4899',
+                icon: 'movie',
+                transactionType: 'expense',
+              },
+              {
+                id: 'salary',
+                name: 'Wynagrodzenie',
+                colorHex: '#16a34a',
+                icon: 'payments',
+                transactionType: 'income',
+              },
             ]),
           },
         },
@@ -104,13 +161,30 @@ describe('SettingsRecurringSectionComponent', () => {
   };
 
   // covers: docs/specs/transaction/recurring-transactions.md#AC-4
-  it('should render recurring rules list and total amount', async () => {
+  it('should render recurring transactions title, signed/colored amounts, and split monthly totals for active rules', async () => {
     await renderComponent();
 
     expect(screen.getByTestId('settings-recurring-section')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Transakcje cykliczne' })).toBeInTheDocument();
     expect(screen.getByText('Czynsz za mieszkanie')).toBeInTheDocument();
     expect(screen.getByText('Spotify')).toBeInTheDocument();
-    expect(screen.getByTestId('recurring-total-amount')).toHaveTextContent('2500.00 zł');
+    expect(screen.getByText('Pensja')).toBeInTheDocument();
+    expect(screen.getByText('Premia wstrzymana')).toBeInTheDocument();
+
+    expect(screen.getByTestId('recurring-total-expenses')).toHaveTextContent('-2500.00 zł');
+    expect(screen.getByTestId('recurring-total-income')).toHaveTextContent('5000.00 zł');
+    expect(screen.getByTestId('recurring-total-income')).toHaveClass(
+      'recurring-section__summary-amount--income',
+    );
+
+    const itemAmounts = screen.getAllByTestId('recurring-item-amount');
+    expect(itemAmounts[0]).toHaveTextContent('-2500.00 zł');
+    expect(itemAmounts[0]).not.toHaveClass('recurring-item__amount--income');
+    expect(itemAmounts[1]).toHaveTextContent('-30.00 zł');
+    expect(itemAmounts[2]).toHaveTextContent('5000.00 zł');
+    expect(itemAmounts[2]).toHaveClass('recurring-item__amount--income');
+    expect(itemAmounts[3]).toHaveTextContent('300.00 zł');
+    expect(itemAmounts[3]).toHaveClass('recurring-item__amount--income');
   });
 
   // covers: docs/specs/transaction/recurring-transactions.md#AC-4
@@ -119,7 +193,7 @@ describe('SettingsRecurringSectionComponent', () => {
     await renderComponent();
 
     const toggles = screen.getAllByRole('switch');
-    expect(toggles.length).toBe(2);
+    expect(toggles.length).toBe(4);
 
     await user.click(toggles[0]);
     expect(mockRecurringService.toggleRuleActiveAsync).toHaveBeenCalledWith('rule-rent');
@@ -145,5 +219,15 @@ describe('SettingsRecurringSectionComponent', () => {
 
     expect(screen.getByTestId('recurring-empty')).toBeInTheDocument();
     expect(screen.queryByTestId('recurring-list')).not.toBeInTheDocument();
+  });
+
+  // covers: docs/specs/transaction/recurring-transactions.md#AC-4
+  it('should show only income summary row when only income rules exist', async () => {
+    mockRulesSignal.set([sampleRules[2]]);
+
+    await renderComponent();
+
+    expect(screen.queryByTestId('recurring-total-expenses')).not.toBeInTheDocument();
+    expect(screen.getByTestId('recurring-total-income')).toHaveTextContent('5000.00 zł');
   });
 });

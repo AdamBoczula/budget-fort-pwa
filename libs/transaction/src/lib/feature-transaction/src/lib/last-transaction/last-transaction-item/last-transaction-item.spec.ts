@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { registerLocaleData } from '@angular/common';
 import localePl from '@angular/common/locales/pl';
+import { By } from '@angular/platform-browser';
+import { MatTooltip } from '@angular/material/tooltip';
 import { LastTransactionItemComponent } from './last-transaction-item';
 import { Category, Transaction } from '@data-access-transaction';
 
@@ -171,17 +173,41 @@ describe('LastTransactionItemComponent', () => {
   });
 
   // covers: docs/specs/transaction/recurring-transactions.md#AC-5
-  it('should render recurring icon when transaction has recurringRuleId', async () => {
+  it('should render recurring icon with expense tooltip when transaction is recurring expense', async () => {
     const recurringTx: Transaction = {
       ...expenseTransaction,
       recurringRuleId: 'rule-netflix',
     };
-    await render(LastTransactionItemComponent, {
+    const { fixture } = await render(LastTransactionItemComponent, {
       componentInputs: { transaction: recurringTx, category: expenseCategory },
     });
     const recurringIcon = screen.getByTestId('last-transaction-item__recurring-icon');
     expect(recurringIcon).toBeInTheDocument();
     expect(recurringIcon).toHaveTextContent('repeat');
+
+    const tooltip = fixture.debugElement
+      .query(By.css('[data-testid="last-transaction-item__recurring-icon"]'))
+      .injector.get(MatTooltip);
+    expect(tooltip.message).toBe('Wydatek cykliczny');
+  });
+
+  // covers: docs/specs/transaction/recurring-transactions.md#AC-5
+  it('should render recurring icon with income tooltip when transaction is recurring income', async () => {
+    const recurringIncomeTx: Transaction = {
+      ...incomeTransaction,
+      recurringRuleId: 'rule-salary',
+    };
+    const { fixture } = await render(LastTransactionItemComponent, {
+      componentInputs: { transaction: recurringIncomeTx, category: incomeCategory },
+    });
+    const recurringIcon = screen.getByTestId('last-transaction-item__recurring-icon');
+    expect(recurringIcon).toBeInTheDocument();
+    expect(recurringIcon).toHaveTextContent('repeat');
+
+    const tooltip = fixture.debugElement
+      .query(By.css('[data-testid="last-transaction-item__recurring-icon"]'))
+      .injector.get(MatTooltip);
+    expect(tooltip.message).toBe('Przychód cykliczny');
   });
 
   // covers: docs/specs/sync/02-multi-user-household.md#AC-2

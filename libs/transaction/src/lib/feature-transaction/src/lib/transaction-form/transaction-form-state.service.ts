@@ -1,5 +1,6 @@
 // spec: docs/qa/2026-10-21-ui-ux-audit.md
 // spec: docs/specs/budget/poprawa-ux-ui-mvp.md
+// spec: docs/specs/transaction/recurring-transactions.md
 
 import { computed, inject, resource, Service, signal } from '@angular/core';
 import { form, hidden, max, min, required, submit, validate } from '@angular/forms/signals';
@@ -114,6 +115,12 @@ export class TransactionFormStateService {
   readonly changeCategoryAriaLabel = computed(
     () =>
       $localize`:@@transactionForm.changeCategoryAriaWithName:Zmień kategorię: ${this.selectedCategory().name}:categoryName:`,
+  );
+
+  readonly recurringToggleLabel = computed(() =>
+    this.selectedType() === 'income'
+      ? $localize`:@@transactionForm.recurringIncomeToggle:Ustaw jako przychód cykliczny`
+      : $localize`:@@transactionForm.recurringToggle:Ustaw jako wydatek cykliczny`,
   );
 
   readonly isDirty = computed(() => {

@@ -2,7 +2,9 @@
 import { TestBed } from '@angular/core/testing';
 import { RecurringTransactionGeneratorService } from './recurring-transaction-generator.service';
 import { RecurringRuleStore } from './recurring-rule-store';
+import { CategoryStore } from '../category/category-store';
 import { TransactionStore } from '../transaction/transaction-store';
+import { Category } from '../model/category.type';
 import { RecurringTransactionRule } from '../model/recurring-rule.type';
 import { Transaction } from '../model/transaction.type';
 
@@ -42,6 +44,7 @@ describe('RecurringTransactionGeneratorService', () => {
         RecurringTransactionGeneratorService,
         { provide: RecurringRuleStore, useValue: ruleStoreMock },
         { provide: TransactionStore, useValue: transactionStoreMock },
+        { provide: CategoryStore, useValue: null },
       ],
     });
 
@@ -67,7 +70,7 @@ describe('RecurringTransactionGeneratorService', () => {
 
     expect(generated.length).toBe(1);
     expect(generated[0].id).toBe('rec_netflix-rule_2026-11');
-    expect(generated[0].amount).toBe(49);
+    expect(generated[0].amount).toBe(-49);
     expect(generated[0].date).toBe('2026-11-01');
     expect(generated[0].recurringRuleId).toBe('netflix-rule');
     expect(ruleStoreMock.updateRuleAsync).toHaveBeenCalledWith(
@@ -193,5 +196,95 @@ describe('RecurringTransactionGeneratorService', () => {
       'rec_spotify-rule_2026-09',
       'rec_spotify-rule_2026-10',
     ]);
+  });
+
+  describe('with CategoryStore transactionType resolution', () => {
+    let categories: Category[];
+    let categoryStoreMock: Partial<CategoryStore>;
+
+    beforeEach(() => {
+      categories = [
+        {
+          id: 'cat-subs',
+          name: 'Subskrypcje',
+          colorHex: '#3b82f6',
+          icon: 'subscriptions',
+          sortOrder: 1,
+          isHidden: false,
+          transactionType: 'expense',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+        {
+          id: 'cat-salary',
+          name: 'Wynagrodzenie',
+          colorHex: '#16a34a',
+          icon: 'payments',
+          sortOrder: 2,
+          isHidden: false,
+          transactionType: 'income',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ];
+
+      categoryStoreMock = {
+        getCategoriesAsync: vi.fn(async () => categories),
+      };
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          RecurringTransactionGeneratorService,
+          { provide: RecurringRuleStore, useValue: ruleStoreMock },
+          { provide: TransactionStore, useValue: transactionStoreMock },
+          { provide: CategoryStore, useValue: categoryStoreMock },
+        ],
+      });
+
+      service = TestBed.inject(RecurringTransactionGeneratorService);
+    });
+
+    // covers: docs/specs/transaction/recurring-transactions.md#AC-2
+    it('should generate negative amount for explicit expense category', async () => {
+      rules.push({
+        id: 'netflix-rule',
+        amount: 49,
+        categoryId: 'cat-subs',
+        accountId: 'default',
+        dayOfMonth: 1,
+        startDate: '2026-10-01',
+        lastGeneratedMonth: '2026-10',
+        isActive: true,
+        updatedAt: '2026-10-01T00:00:00.000Z',
+      });
+
+      const generated = await service.generatePendingTransactions(new Date(2026, 10, 1));
+
+      expect(generated).toHaveLength(1);
+      expect(generated[0].id).toBe('rec_netflix-rule_2026-11');
+      expect(generated[0].amount).toBe(-49);
+    });
+
+    // covers: docs/specs/transaction/recurring-transactions.md#AC-2
+    it('should generate positive amount for income category', async () => {
+      rules.push({
+        id: 'salary-rule',
+        amount: 5000,
+        categoryId: 'cat-salary',
+        accountId: 'default',
+        dayOfMonth: 1,
+        startDate: '2026-10-01',
+        lastGeneratedMonth: '2026-10',
+        isActive: true,
+        updatedAt: '2026-10-01T00:00:00.000Z',
+      });
+
+      const generated = await service.generatePendingTransactions(new Date(2026, 10, 1));
+
+      expect(generated).toHaveLength(1);
+      expect(generated[0].id).toBe('rec_salary-rule_2026-11');
+      expect(generated[0].amount).toBe(5000);
+    });
   });
 });

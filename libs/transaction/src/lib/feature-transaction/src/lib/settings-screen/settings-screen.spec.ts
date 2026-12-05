@@ -153,7 +153,7 @@ describe('SettingsPageScreen (integration)', () => {
     await render(SettingsPageScreen);
     expect(screen.getByText('Gospodarstwo domowe')).toBeDefined();
     expect(screen.getByText('Kategorie i podkategorie')).toBeDefined();
-    expect(screen.getByText('Opłaty cykliczne')).toBeDefined();
+    expect(screen.getByText('Transakcje cykliczne')).toBeDefined();
     expect(screen.getByText('Motyw kolorystyczny')).toBeDefined();
     expect(screen.getByText('Waluta')).toBeDefined();
     expect(screen.getByText('Kopia zapasowa i dane')).toBeDefined();

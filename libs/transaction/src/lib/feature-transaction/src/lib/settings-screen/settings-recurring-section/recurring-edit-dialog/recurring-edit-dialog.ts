@@ -34,57 +34,105 @@ type RecurringEditFormModel = {
   ],
   template: `
     <h2 mat-dialog-title class="dialog-title">
-      {{ isEditMode ? 'Edytuj opłatę cykliczną' : 'Dodaj opłatę cykliczną' }}
+      {{ dialogTitle }}
     </h2>
 
     <mat-dialog-content class="dialog-content">
       <div class="dialog-fields">
-        <mat-form-field appearance="outline" class="full-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label i18n="@@recurringDialog.categoryLabel">Kategoria</mat-label>
           <mat-select
             [formField]="recurringForm.categoryId"
+            panelClass="recurring-category-select-panel"
             data-testid="recurring-dialog-category"
           >
-            @for (cat of categories(); track cat.id) {
-              <mat-option [value]="cat.id">
+            @if (selectedCategory(); as selected) {
+              <mat-select-trigger>
                 <span class="category-option">
-                  <span class="category-option__dot" [style.background-color]="cat.colorHex"></span>
-                  {{ cat.name }}
+                  <span
+                    class="category-option__dot"
+                    [style.background-color]="selected.colorHex"
+                  ></span>
+                  <mat-icon class="category-option__icon" aria-hidden="true">{{
+                    selected.icon
+                  }}</mat-icon>
+                  <span class="category-option__name">{{ selected.name }}</span>
                 </span>
-              </mat-option>
+              </mat-select-trigger>
+            }
+
+            @if (expenseCategories().length > 0) {
+              <mat-optgroup i18n-label="@@recurringDialog.expenseGroup" label="Wydatek">
+                @for (cat of expenseCategories(); track cat.id) {
+                  <mat-option [value]="cat.id">
+                    <span class="category-option">
+                      <span
+                        class="category-option__dot"
+                        [style.background-color]="cat.colorHex"
+                      ></span>
+                      <mat-icon class="category-option__icon" aria-hidden="true">{{
+                        cat.icon
+                      }}</mat-icon>
+                      <span class="category-option__name">{{ cat.name }}</span>
+                    </span>
+                  </mat-option>
+                }
+              </mat-optgroup>
+            }
+
+            @if (incomeCategories().length > 0) {
+              <mat-optgroup i18n-label="@@recurringDialog.incomeGroup" label="Przychód">
+                @for (cat of incomeCategories(); track cat.id) {
+                  <mat-option [value]="cat.id">
+                    <span class="category-option">
+                      <span
+                        class="category-option__dot"
+                        [style.background-color]="cat.colorHex"
+                      ></span>
+                      <mat-icon class="category-option__icon" aria-hidden="true">{{
+                        cat.icon
+                      }}</mat-icon>
+                      <span class="category-option__name">{{ cat.name }}</span>
+                    </span>
+                  </mat-option>
+                }
+              </mat-optgroup>
             }
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="full-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label i18n="@@recurringDialog.amountLabel">Kwota (zł)</mat-label>
           <input
             matInput
             type="number"
             step="0.01"
+            inputmode="decimal"
             [formField]="recurringForm.amount"
             placeholder="0.00"
             data-testid="recurring-dialog-amount"
           />
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="full-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label i18n="@@recurringDialog.dayLabel">Dzień miesiąca (1-31)</mat-label>
           <input
             matInput
             type="number"
+            inputmode="numeric"
             [formField]="recurringForm.dayOfMonth"
             data-testid="recurring-dialog-day"
           />
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="full-width">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
           <mat-label i18n="@@recurringDialog.commentLabel">Nazwa / Opis (opcjonalny)</mat-label>
           <input
             matInput
             type="text"
             [formField]="recurringForm.comment"
-            placeholder="np. Netflix, Czynsz"
+            i18n-placeholder="@@recurringDialog.commentPlaceholder"
+            placeholder="np. Netflix, Czynsz, Wynagrodzenie"
             data-testid="recurring-dialog-comment"
           />
         </mat-form-field>
@@ -115,8 +163,34 @@ export class RecurringEditDialogComponent {
   private readonly dialogRef = inject(MatDialogRef<RecurringEditDialogComponent>);
   private readonly data = inject<RecurringEditDialogData>(MAT_DIALOG_DATA, { optional: true });
 
-  protected readonly categories = this.categoryService.categories;
   protected readonly isEditMode = Boolean(this.data?.rule);
+  protected readonly dialogTitle = this.isEditMode
+    ? $localize`:@@recurringDialog.editTitle:Edytuj transakcję cykliczną`
+    : $localize`:@@recurringDialog.addTitle:Dodaj transakcję cykliczną`;
+
+  protected readonly expenseCategories = computed(() =>
+    this.categoryService
+      .categories()
+      .filter(
+        (cat) =>
+          (!cat.isHidden || cat.id === this.data?.rule?.categoryId) &&
+          (cat.transactionType ?? 'expense') !== 'income',
+      ),
+  );
+
+  protected readonly incomeCategories = computed(() =>
+    this.categoryService
+      .categories()
+      .filter(
+        (cat) =>
+          (!cat.isHidden || cat.id === this.data?.rule?.categoryId) &&
+          cat.transactionType === 'income',
+      ),
+  );
+
+  protected readonly selectedCategory = computed(() =>
+    this.categoryService.categories().find((c) => c.id === this.formModel().categoryId),
+  );
 
   protected readonly formModel = signal<RecurringEditFormModel>({
     categoryId: this.data?.rule?.categoryId ?? '',

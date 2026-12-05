@@ -1,5 +1,6 @@
 // spec: docs/qa/2026-10-21-ui-ux-audit.md
 // spec: docs/specs/budget/poprawa-ux-ui-mvp.md
+// spec: docs/specs/transaction/recurring-transactions.md
 
 import { AfterViewInit, Component, ElementRef, inject, ViewChild } from '@angular/core';
 import { FormField } from '@angular/forms/signals';
@@ -62,12 +63,8 @@ export type { TransactionFormData, TransactionFormResult } from './transaction-f
           </mat-form-field>
 
           <div class="recurring-toggle-wrapper">
-            <mat-slide-toggle
-              [formField]="state.transactionForm.isRecurring"
-              color="primary"
-              i18n="@@transactionForm.recurringToggle"
-            >
-              Ustaw jako wydatek cykliczny
+            <mat-slide-toggle [formField]="state.transactionForm.isRecurring" color="primary">
+              {{ state.recurringToggleLabel() }}
             </mat-slide-toggle>
           </div>
         </div>

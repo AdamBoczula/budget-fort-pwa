@@ -42,14 +42,21 @@
   }
 
   &__summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
     background: var(--app-color-surface-muted, #f1f5f9);
     padding: 0.75rem 1rem;
     border-radius: 0.75rem;
     margin-bottom: 1rem;
     border: 1px solid var(--app-color-outline, rgb(148 163 184 / 0.2));
+
+    &-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
 
     &-label {
       font-size: 0.9rem;
@@ -60,7 +67,12 @@
     &-amount {
       font-size: 1.1rem;
       font-weight: 700;
-      color: var(--mat-sys-primary, #3b82f6);
+      font-variant-numeric: tabular-nums;
+      color: var(--mat-sys-on-surface);
+
+      &--income {
+        color: #16a34a;
+      }
     }
   }
 
@@ -113,8 +125,12 @@
     border-color 0.2s ease;
 
   &--inactive {
-    opacity: 0.6;
     background: var(--mat-sys-surface-container, #f1f5f9);
+
+    .recurring-item__main,
+    .recurring-item__amount {
+      opacity: 0.72;
+    }
   }
 
   &__main {
@@ -160,6 +176,7 @@
     font-size: 0.95rem;
     font-weight: 600;
     color: var(--mat-sys-on-surface);
+    overflow-wrap: anywhere;
   }
 
   &__category-badge {
@@ -168,6 +185,7 @@
     color: var(--mat-sys-on-surface-variant);
     padding: 0.1rem 0.45rem;
     border-radius: 0.35rem;
+    border: 1px solid var(--app-color-outline, rgb(148 163 184 / 0.2));
   }
 
   &__schedule {
@@ -185,13 +203,51 @@
   &__amount {
     font-size: 1rem;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     color: var(--mat-sys-on-surface);
     white-space: nowrap;
+
+    &--income {
+      color: #16a34a;
+    }
   }
 
   &__controls {
     display: flex;
     align-items: center;
     gap: 0.25rem;
+  }
+}
+
+@media (width >= 600px) {
+  .recurring-section__summary--split {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+
+    .recurring-section__summary-item + .recurring-section__summary-item {
+      border-left: 1px solid var(--app-color-outline, rgb(148 163 184 / 0.2));
+      padding-left: 1rem;
+    }
+  }
+}
+
+@media (width < 600px) {
+  .recurring-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+
+    &__right {
+      justify-content: space-between;
+      padding-left: 3rem;
+    }
+  }
+}
+
+:host-context(html.theme-magenta-violet),
+:host-context(html.theme-cyan-orange) {
+  .recurring-section__summary-amount--income,
+  .recurring-item__amount--income {
+    color: #4ade80;
   }
 }

@@ -553,6 +553,10 @@
         <source>Ustaw jako wydatek cykliczny</source>
         <target>Set as recurring expense</target>
       </trans-unit>
+      <trans-unit id="transactionForm.recurringIncomeToggle" datatype="html">
+        <source>Ustaw jako przychód cykliczny</source>
+        <target>Set as recurring income</target>
+      </trans-unit>
       <trans-unit id="transactionForm.recurringDayLabel" datatype="html">
         <source>Dzień miesiąca</source>
         <target>Day of month</target>
@@ -565,29 +569,97 @@
         <source>Wydatek cykliczny</source>
         <target>Recurring expense</target>
       </trans-unit>
+      <trans-unit id="lastTransactions.recurringIncomeTooltip" datatype="html">
+        <source>Przychód cykliczny</source>
+        <target>Recurring income</target>
+      </trans-unit>
       <trans-unit id="settingsRecurring.title" datatype="html">
-        <source>Opłaty cykliczne</source>
-        <target>Recurring expenses</target>
+        <source>Transakcje cykliczne</source>
+        <target>Recurring transactions</target>
       </trans-unit>
       <trans-unit id="settingsRecurring.subtitle" datatype="html">
-        <source>Zarządzaj stałymi comiesięcznymi wydatkami generowanymi automatycznie.</source>
-        <target>Manage fixed monthly expenses generated automatically.</target>
+        <source>Zarządzaj stałymi comiesięcznymi przychodami i wydatkami generowanymi automatycznie.</source>
+        <target>Manage fixed monthly incomes and expenses generated automatically.</target>
       </trans-unit>
       <trans-unit id="settingsRecurring.addBtn" datatype="html">
-        <source>Dodaj opłatę</source>
-        <target>Add expense</target>
+        <source>Dodaj transakcję</source>
+        <target>Add transaction</target>
       </trans-unit>
-      <trans-unit id="settingsRecurring.summaryLabel" datatype="html">
-        <source>Suma comiesięcznych opłat:</source>
-        <target>Total monthly expenses:</target>
+      <trans-unit id="settingsRecurring.summaryExpensesLabel" datatype="html">
+        <source>Wydatki cykliczne:</source>
+        <target>Recurring expenses:</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.summaryIncomeLabel" datatype="html">
+        <source>Przychody cykliczne:</source>
+        <target>Recurring income:</target>
       </trans-unit>
       <trans-unit id="settingsRecurring.empty" datatype="html">
-        <source>Brak zdefiniowanych opłat stałych. Możesz dodać nową opłatę powyżej lub zaznaczyć opcję „Ustaw jako wydatek cykliczny” podczas wpisywania transakcji.</source>
-        <target>No fixed expenses defined. You can add a new expense above or enable 'Set as recurring expense' when creating a transaction.</target>
+        <source>Brak zdefiniowanych transakcji cyklicznych. Możesz dodać nową transakcję powyżej lub zaznaczyć opcję cykliczności podczas wpisywania transakcji.</source>
+        <target>No recurring transactions defined. You can add a new transaction above or enable the recurring option when creating a transaction.</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.pauseTooltip" datatype="html">
+        <source>Wstrzymaj transakcję</source>
+        <target>Pause transaction</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.activateTooltip" datatype="html">
+        <source>Aktywuj transakcję</source>
+        <target>Activate transaction</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.fallbackName" datatype="html">
+        <source>Transakcja</source>
+        <target>Transaction</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.scheduleDay" datatype="html">
+        <source>Każdego <x id="day" equiv-text="dayOfMonth"/>. dnia miesiąca</source>
+        <target>Every <x id="day" equiv-text="dayOfMonth"/>th of the month</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.editTooltip" datatype="html">
+        <source>Edytuj</source>
+        <target>Edit</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.editAria" datatype="html">
+        <source>Edytuj</source>
+        <target>Edit transaction</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.deleteTooltip" datatype="html">
+        <source>Usuń</source>
+        <target>Delete</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.deleteAria" datatype="html">
+        <source>Usuń</source>
+        <target>Delete transaction</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.addedToast" datatype="html">
+        <source>Dodano transakcję cykliczną.</source>
+        <target>Recurring transaction added.</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.updatedToast" datatype="html">
+        <source>Zaktualizowano transakcję cykliczną.</source>
+        <target>Recurring transaction updated.</target>
+      </trans-unit>
+      <trans-unit id="settingsRecurring.deletedToast" datatype="html">
+        <source>Usunięto transakcję cykliczną.</source>
+        <target>Recurring transaction deleted.</target>
+      </trans-unit>
+      <trans-unit id="recurringDialog.addTitle" datatype="html">
+        <source>Dodaj transakcję cykliczną</source>
+        <target>Add recurring transaction</target>
+      </trans-unit>
+      <trans-unit id="recurringDialog.editTitle" datatype="html">
+        <source>Edytuj transakcję cykliczną</source>
+        <target>Edit recurring transaction</target>
       </trans-unit>
       <trans-unit id="recurringDialog.categoryLabel" datatype="html">
         <source>Kategoria</source>
         <target>Category</target>
+      </trans-unit>
+      <trans-unit id="recurringDialog.expenseGroup" datatype="html">
+        <source>Wydatek</source>
+        <target>Expense</target>
+      </trans-unit>
+      <trans-unit id="recurringDialog.incomeGroup" datatype="html">
+        <source>Przychód</source>
+        <target>Income</target>
       </trans-unit>
       <trans-unit id="recurringDialog.amountLabel" datatype="html">
         <source>Kwota (zł)</source>
@@ -600,6 +672,10 @@
       <trans-unit id="recurringDialog.commentLabel" datatype="html">
         <source>Nazwa / Opis (opcjonalny)</source>
         <target>Name / Description (optional)</target>
+      </trans-unit>
+      <trans-unit id="recurringDialog.commentPlaceholder" datatype="html">
+        <source>np. Netflix, Czynsz, Wynagrodzenie</source>
+        <target>e.g. Netflix, Rent, Salary</target>
       </trans-unit>
       <trans-unit id="recurringDialog.cancel" datatype="html">
         <source>Anuluj</source>

@@ -138,4 +138,163 @@ describe('RecurringEditDialogComponent', () => {
     await user.click(screen.getByRole('button', { name: /anuluj/i }));
     expect(dialogRef.close).toHaveBeenCalledWith();
   });
+
+  // covers: docs/specs/transaction/recurring-transactions.md#AC-6
+  it('should show generic add dialog title when creating a rule', async () => {
+    await render(RecurringEditDialogComponent, {
+      providers: [
+        { provide: CategoryService, useValue: mockCategoryService },
+        { provide: MatDialogRef, useValue: createMockDialogRef() },
+      ],
+    });
+    expect(screen.getByRole('heading', { name: 'Dodaj transakcję cykliczną' })).toBeInTheDocument();
+  });
+
+  // covers: docs/specs/transaction/recurring-transactions.md#AC-6
+  it('should show generic edit dialog title when editing a rule', async () => {
+    const existingRule: RecurringTransactionRule = {
+      id: 'rule-1',
+      amount: 100,
+      categoryId: 'housing',
+      accountId: 'default',
+      dayOfMonth: 5,
+      startDate: '2026-01-01',
+      lastGeneratedMonth: '2026-11',
+      isActive: true,
+      updatedAt: '2026-11-01T00:00:00.000Z',
+    };
+
+    await render(RecurringEditDialogComponent, {
+      providers: [
+        { provide: CategoryService, useValue: mockCategoryService },
+        { provide: MatDialogRef, useValue: createMockDialogRef() },
+        { provide: MAT_DIALOG_DATA, useValue: { rule: existingRule } },
+      ],
+    });
+    expect(
+      screen.getByRole('heading', { name: 'Edytuj transakcję cykliczną' }),
+    ).toBeInTheDocument();
+  });
+
+  // covers: docs/specs/transaction/recurring-transactions.md#AC-6
+  it('should group expense and income categories, exclude hidden categories in add mode, and save income category', async () => {
+    const user = userEvent.setup();
+    const dialogRef = createMockDialogRef();
+    const mixedCategories = [
+      {
+        id: 'housing',
+        name: 'Mieszkanie',
+        colorHex: '#3b82f6',
+        icon: 'home',
+        isHidden: false,
+        transactionType: 'expense',
+      },
+      {
+        id: 'hidden-exp',
+        name: 'Ukryta kategoria',
+        colorHex: '#64748b',
+        icon: 'visibility_off',
+        isHidden: true,
+        transactionType: 'expense',
+      },
+      {
+        id: 'salary',
+        name: 'Wynagrodzenie',
+        colorHex: '#16a34a',
+        icon: 'payments',
+        isHidden: false,
+        transactionType: 'income',
+      },
+    ];
+    const mixedCategoryService = {
+      categories: signal(mixedCategories).asReadonly(),
+      getCategoriesAsync: vi.fn().mockResolvedValue(mixedCategories),
+    };
+
+    await render(RecurringEditDialogComponent, {
+      providers: [
+        { provide: CategoryService, useValue: mixedCategoryService },
+        { provide: MatDialogRef, useValue: dialogRef },
+      ],
+    });
+
+    await user.click(screen.getByTestId('recurring-dialog-category'));
+
+    expect(await screen.findByText('Wydatek')).toBeInTheDocument();
+    expect(screen.getByText('Przychód')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Mieszkanie/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Wynagrodzenie/i })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Ukryta kategoria/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('option', { name: /Wynagrodzenie/i }));
+    await user.type(screen.getByTestId('recurring-dialog-amount'), '5000');
+    await user.type(screen.getByTestId('recurring-dialog-comment'), 'Pensja');
+
+    await user.click(screen.getByTestId('recurring-dialog-save'));
+    expect(dialogRef.close).toHaveBeenCalledWith({
+      categoryId: 'salary',
+      amount: 5000,
+      dayOfMonth: new Date().getDate(),
+      comment: 'Pensja',
+    });
+  });
+
+  // covers: docs/specs/transaction/recurring-transactions.md#AC-6
+  it('should keep hidden category selectable when editing a rule assigned to that hidden category', async () => {
+    const user = userEvent.setup();
+    const mixedCategories = [
+      {
+        id: 'housing',
+        name: 'Mieszkanie',
+        colorHex: '#3b82f6',
+        icon: 'home',
+        isHidden: false,
+        transactionType: 'expense',
+      },
+      {
+        id: 'hidden-exp',
+        name: 'Ukryta przypisana',
+        colorHex: '#64748b',
+        icon: 'visibility_off',
+        isHidden: true,
+        transactionType: 'expense',
+      },
+      {
+        id: 'hidden-other',
+        name: 'Ukryta inna',
+        colorHex: '#64748b',
+        icon: 'visibility_off',
+        isHidden: true,
+        transactionType: 'expense',
+      },
+    ];
+    const mixedCategoryService = {
+      categories: signal(mixedCategories).asReadonly(),
+      getCategoriesAsync: vi.fn().mockResolvedValue(mixedCategories),
+    };
+    const existingRule: RecurringTransactionRule = {
+      id: 'rule-hidden',
+      amount: 120,
+      categoryId: 'hidden-exp',
+      accountId: 'default',
+      dayOfMonth: 8,
+      startDate: '2026-01-01',
+      lastGeneratedMonth: '2026-11',
+      isActive: true,
+      updatedAt: '2026-11-01T00:00:00.000Z',
+    };
+
+    await render(RecurringEditDialogComponent, {
+      providers: [
+        { provide: CategoryService, useValue: mixedCategoryService },
+        { provide: MatDialogRef, useValue: createMockDialogRef() },
+        { provide: MAT_DIALOG_DATA, useValue: { rule: existingRule } },
+      ],
+    });
+
+    await user.click(screen.getByTestId('recurring-dialog-category'));
+
+    expect(await screen.findByRole('option', { name: /Ukryta przypisana/i })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Ukryta inna/i })).not.toBeInTheDocument();
+  });
 });

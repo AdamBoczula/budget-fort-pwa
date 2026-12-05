@@ -1,6 +1,6 @@
 // spec: docs/specs/transaction/recurring-transactions.md
 
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -14,6 +14,7 @@ import {
   RecurringTransactionRule,
 } from '@data-access-transaction';
 import { CurrencyService } from '@currency';
+import { roundHalfUp } from '../../service/dashboard-utils/money-utils';
 import {
   RecurringEditDialogComponent,
   RecurringEditDialogData,
@@ -37,11 +38,11 @@ import {
           <div class="recurring-section__title-row">
             <mat-icon class="recurring-section__header-icon">repeat</mat-icon>
             <h2 class="recurring-section__title" i18n="@@settingsRecurring.title">
-              Opłaty cykliczne
+              Transakcje cykliczne
             </h2>
           </div>
           <p class="recurring-section__subtitle" i18n="@@settingsRecurring.subtitle">
-            Zarządzaj stałymi comiesięcznymi wydatkami generowanymi automatycznie.
+            Zarządzaj stałymi comiesięcznymi przychodami i wydatkami generowanymi automatycznie.
           </p>
         </div>
 
@@ -51,33 +52,69 @@ import {
             color="primary"
             (click)="openAddDialog()"
             data-testid="add-recurring-rule-btn"
-            i18n="@@settingsRecurring.addBtn"
           >
             <mat-icon>add</mat-icon>
-            Dodaj opłatę
+            <span i18n="@@settingsRecurring.addBtn">Dodaj transakcję</span>
           </button>
         </div>
       </div>
 
-      <!-- Sumaryczna kwota -->
+      <!-- Monthly summary -->
       @if (rules().length > 0) {
-        <div class="recurring-section__summary" data-testid="recurring-summary">
-          <span class="recurring-section__summary-label" i18n="@@settingsRecurring.summaryLabel">
-            Suma comiesięcznych opłat:
-          </span>
-          <span class="recurring-section__summary-amount" data-testid="recurring-total-amount">
-            {{ currencyService.format(totalMonthlyAmount()) }}
-          </span>
+        <div
+          class="recurring-section__summary"
+          [class.recurring-section__summary--split]="
+            (hasExpenseRules() || !hasIncomeRules()) && hasIncomeRules()
+          "
+          data-testid="recurring-summary"
+        >
+          @if (hasExpenseRules() || !hasIncomeRules()) {
+            <div class="recurring-section__summary-item">
+              <span
+                class="recurring-section__summary-label"
+                i18n="@@settingsRecurring.summaryExpensesLabel"
+              >
+                Wydatki cykliczne:
+              </span>
+              <span
+                class="recurring-section__summary-amount"
+                data-testid="recurring-total-expenses"
+              >
+                {{
+                  totalMonthlyExpenses() > 0
+                    ? currencyService.format(-totalMonthlyExpenses())
+                    : currencyService.format(0)
+                }}
+              </span>
+            </div>
+          }
+
+          @if (hasIncomeRules()) {
+            <div class="recurring-section__summary-item">
+              <span
+                class="recurring-section__summary-label"
+                i18n="@@settingsRecurring.summaryIncomeLabel"
+              >
+                Przychody cykliczne:
+              </span>
+              <span
+                class="recurring-section__summary-amount recurring-section__summary-amount--income"
+                data-testid="recurring-total-income"
+              >
+                {{ currencyService.format(totalMonthlyIncome()) }}
+              </span>
+            </div>
+          }
         </div>
       }
 
-      <!-- Lista reguł -->
+      <!-- Rules list -->
       @if (rules().length === 0) {
         <div class="recurring-section__empty" data-testid="recurring-empty">
           <mat-icon class="recurring-section__empty-icon">event_repeat</mat-icon>
           <p class="recurring-section__empty-text" i18n="@@settingsRecurring.empty">
-            Brak zdefiniowanych opłat stałych. Możesz dodać nową opłatę powyżej lub zaznaczyć opcję
-            „Ustaw jako wydatek cykliczny” podczas wpisywania transakcji.
+            Brak zdefiniowanych transakcji cyklicznych. Możesz dodać nową transakcję powyżej lub
+            zaznaczyć opcję cykliczności podczas wpisywania transakcji.
           </p>
         </div>
       } @else {
@@ -99,7 +136,7 @@ import {
                 <div class="recurring-item__details">
                   <div class="recurring-item__title-row">
                     <span class="recurring-item__name">
-                      {{ rule.comment || categoryMap()[rule.categoryId]?.name || 'Opłata' }}
+                      {{ rule.comment || categoryMap()[rule.categoryId]?.name || fallbackName }}
                     </span>
                     @if (rule.comment && categoryMap()[rule.categoryId]?.name) {
                       <span class="recurring-item__category-badge">
@@ -109,21 +146,26 @@ import {
                   </div>
 
                   <span class="recurring-item__schedule">
-                    Każdego {{ rule.dayOfMonth }}. dnia miesiąca
+                    {{ getScheduleLabel(rule.dayOfMonth) }}
                   </span>
                 </div>
               </div>
 
               <div class="recurring-item__right">
-                <span class="recurring-item__amount" data-testid="recurring-item-amount">
-                  {{ currencyService.format(rule.amount) }}
+                <span
+                  class="recurring-item__amount"
+                  [class.recurring-item__amount--income]="isIncomeRule(rule)"
+                  data-testid="recurring-item-amount"
+                >
+                  {{ currencyService.format(getSignedAmount(rule)) }}
                 </span>
 
                 <div class="recurring-item__controls">
                   <mat-slide-toggle
                     [checked]="rule.isActive"
                     (toggleChange)="toggleActive(rule)"
-                    [matTooltip]="rule.isActive ? 'Wstrzymaj opłatę' : 'Aktywuj opłatę'"
+                    [matTooltip]="rule.isActive ? pauseTooltip : activateTooltip"
+                    [aria-label]="rule.isActive ? pauseTooltip : activateTooltip"
                     data-testid="recurring-item-toggle"
                   />
 
@@ -132,6 +174,9 @@ import {
                     type="button"
                     (click)="openEditDialog(rule)"
                     matTooltip="Edytuj"
+                    i18n-matTooltip="@@settingsRecurring.editTooltip"
+                    aria-label="Edytuj"
+                    i18n-aria-label="@@settingsRecurring.editAria"
                     data-testid="recurring-item-edit"
                   >
                     <mat-icon>edit</mat-icon>
@@ -143,6 +188,9 @@ import {
                     color="warn"
                     (click)="deleteRule(rule)"
                     matTooltip="Usuń"
+                    i18n-matTooltip="@@settingsRecurring.deleteTooltip"
+                    aria-label="Usuń"
+                    i18n-aria-label="@@settingsRecurring.deleteAria"
                     data-testid="recurring-item-delete"
                   >
                     <mat-icon>delete</mat-icon>
@@ -165,8 +213,49 @@ export class SettingsRecurringSectionComponent {
   private readonly snackBar = inject(MatSnackBar);
 
   protected readonly rules = this.recurringService.rules;
-  protected readonly totalMonthlyAmount = this.recurringService.totalMonthlyAmount;
   protected readonly categoryMap = this.categoryService.categoryMap;
+
+  protected readonly fallbackName = $localize`:@@settingsRecurring.fallbackName:Transakcja`;
+  protected readonly pauseTooltip = $localize`:@@settingsRecurring.pauseTooltip:Wstrzymaj transakcję`;
+  protected readonly activateTooltip = $localize`:@@settingsRecurring.activateTooltip:Aktywuj transakcję`;
+
+  protected getScheduleLabel(dayOfMonth: number): string {
+    return $localize`:@@settingsRecurring.scheduleDay:Każdego ${dayOfMonth}:day:. dnia miesiąca`;
+  }
+
+  protected readonly hasExpenseRules = computed(() =>
+    this.rules().some((r) => !r.isDeleted && !this.isIncomeRule(r)),
+  );
+
+  protected readonly hasIncomeRules = computed(() =>
+    this.rules().some((r) => !r.isDeleted && this.isIncomeRule(r)),
+  );
+
+  protected readonly totalMonthlyExpenses = computed(() =>
+    roundHalfUp(
+      this.rules()
+        .filter((r) => r.isActive && !r.isDeleted && !this.isIncomeRule(r))
+        .reduce((sum, r) => sum + Math.abs(r.amount), 0),
+      2,
+    ),
+  );
+
+  protected readonly totalMonthlyIncome = computed(() =>
+    roundHalfUp(
+      this.rules()
+        .filter((r) => r.isActive && !r.isDeleted && this.isIncomeRule(r))
+        .reduce((sum, r) => sum + Math.abs(r.amount), 0),
+      2,
+    ),
+  );
+
+  protected isIncomeRule(rule: RecurringTransactionRule): boolean {
+    return this.categoryMap()[rule.categoryId]?.transactionType === 'income';
+  }
+
+  protected getSignedAmount(rule: RecurringTransactionRule): number {
+    return this.isIncomeRule(rule) ? Math.abs(rule.amount) : -Math.abs(rule.amount);
+  }
 
   protected getCategoryColor(categoryId: string): string {
     return this.categoryMap()[categoryId]?.colorHex || '#64748b';
@@ -205,7 +294,11 @@ export class SettingsRecurringSectionComponent {
       };
 
       await this.recurringService.addRuleAsync(newRule);
-      this.snackBar.open('Dodano opłatę cykliczną.', undefined, { duration: 3000 });
+      this.snackBar.open(
+        $localize`:@@settingsRecurring.addedToast:Dodano transakcję cykliczną.`,
+        undefined,
+        { duration: 3000 },
+      );
     });
   }
 
@@ -231,7 +324,11 @@ export class SettingsRecurringSectionComponent {
       };
 
       await this.recurringService.updateRuleAsync(updated);
-      this.snackBar.open('Zaktualizowano opłatę cykliczną.', undefined, { duration: 3000 });
+      this.snackBar.open(
+        $localize`:@@settingsRecurring.updatedToast:Zaktualizowano transakcję cykliczną.`,
+        undefined,
+        { duration: 3000 },
+      );
     });
   }
 
@@ -241,6 +338,10 @@ export class SettingsRecurringSectionComponent {
 
   protected async deleteRule(rule: RecurringTransactionRule): Promise<void> {
     await this.recurringService.deleteRuleAsync(rule.id);
-    this.snackBar.open('Usunięto opłatę cykliczną.', undefined, { duration: 3000 });
+    this.snackBar.open(
+      $localize`:@@settingsRecurring.deletedToast:Usunięto transakcję cykliczną.`,
+      undefined,
+      { duration: 3000 },
+    );
   }
 }
