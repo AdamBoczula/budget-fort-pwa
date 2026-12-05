@@ -21,7 +21,7 @@ import { BudgetAggregationService } from '../../services/budget-aggregation.serv
 import { BudgetState } from '../../services/budget-state';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
-import { CategoryEditDialogComponent } from '../category-edit-dialog/category-edit-dialog.component';
+import { CategoryEditDialogComponent } from '@feature-transaction';
 
 const MOCK_EXPENSE_CATEGORIES: Category[] = [
   {
@@ -372,7 +372,7 @@ describe('SettingsBudgetScreenComponent', () => {
     expect(mockDialog.open).toHaveBeenCalledWith(
       CategoryEditDialogComponent,
       expect.objectContaining({
-        data: { category: MOCK_EXPENSE_CATEGORIES[0] },
+        data: { category: MOCK_EXPENSE_CATEGORIES[0], allowDelete: true },
       }),
     );
 
@@ -386,7 +386,7 @@ describe('SettingsBudgetScreenComponent', () => {
     expect(mockDialog.open).toHaveBeenCalledWith(
       CategoryEditDialogComponent,
       expect.objectContaining({
-        data: { category: MOCK_EXPENSE_CATEGORIES[1] },
+        data: { category: MOCK_EXPENSE_CATEGORIES[1], allowDelete: true },
       }),
     );
   });

@@ -38,7 +38,16 @@ export const appRoutes: Route[] = [
         );
       },
     },
-    loadChildren: () => import('@feature-transaction').then((m) => m.featureTransactionRoutes),
+    loadChildren: () =>
+      import('@feature-transaction').then((m) =>
+        m.createFeatureTransactionRoutes([
+          {
+            path: 'budget',
+            loadComponent: () =>
+              import('@feature-budget').then((m) => m.SettingsBudgetScreenComponent),
+          },
+        ]),
+      ),
   },
   // Backward compatibility: redirect old routes
   {

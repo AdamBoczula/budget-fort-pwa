@@ -7,21 +7,22 @@ import { SettingsPageScreen } from './settings-screen/settings-screen';
 import { SettingsRecurringSectionComponent } from './settings-screen/settings-recurring-section/settings-recurring-section';
 import { TransactionShellComponent } from './transaction-shell/transaction-shell';
 
-export const featureTransactionRoutes: Route[] = [
-  {
-    path: '',
-    component: TransactionShellComponent,
-    resolve: { categoriesInitialized: categoryInitializerResolver },
-    children: [
-      { path: '', redirectTo: 'home', pathMatch: 'full' },
-      { path: 'home', component: HomePageScreen },
-      { path: 'dashboard', component: DashboardPageScreen },
-      { path: 'settings', component: SettingsPageScreen },
-      { path: 'settings/recurring', component: SettingsRecurringSectionComponent },
-      {
-        path: 'budget',
-        loadComponent: () => import('@feature-budget').then((m) => m.SettingsBudgetScreenComponent),
-      },
-    ],
-  },
-];
+export function createFeatureTransactionRoutes(extraChildren: Route[] = []): Route[] {
+  return [
+    {
+      path: '',
+      component: TransactionShellComponent,
+      resolve: { categoriesInitialized: categoryInitializerResolver },
+      children: [
+        { path: '', redirectTo: 'home', pathMatch: 'full' },
+        { path: 'home', component: HomePageScreen },
+        { path: 'dashboard', component: DashboardPageScreen },
+        { path: 'settings', component: SettingsPageScreen },
+        { path: 'settings/recurring', component: SettingsRecurringSectionComponent },
+        ...extraChildren,
+      ],
+    },
+  ];
+}
+
+export const featureTransactionRoutes: Route[] = createFeatureTransactionRoutes();

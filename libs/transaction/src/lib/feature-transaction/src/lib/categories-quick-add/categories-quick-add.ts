@@ -76,8 +76,8 @@ export class CategoriesQuickAddComponent {
       width: '400px',
       maxWidth: '95vw',
     });
-    dialogRef.afterClosed().subscribe((result: CategoryEditDialogResult | null) => {
-      if (result) {
+    dialogRef.afterClosed().subscribe((result: CategoryEditDialogResult | undefined) => {
+      if (result?.action === 'save') {
         this.snackBar.open(
           $localize`:@@categoriesQuickAdd.addedCategory:Dodano kategorię.`,
           undefined,

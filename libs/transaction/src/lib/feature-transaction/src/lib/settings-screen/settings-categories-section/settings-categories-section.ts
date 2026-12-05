@@ -87,7 +87,7 @@ export class SettingsCategoriesSectionComponent {
       CategoryEditDialogComponent,
       CategoryEditDialogData,
       CategoryEditDialogResult
-    >(CategoryEditDialogComponent, { width: '420px' });
+    >(CategoryEditDialogComponent, { width: '420px', data: {} });
     await ref.afterClosed().toPromise();
   }
 

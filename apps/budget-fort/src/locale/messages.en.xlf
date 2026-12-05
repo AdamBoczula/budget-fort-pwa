@@ -351,11 +351,13 @@
         <source> Usuń </source>
         <target> Delete </target>
       </trans-unit>
-      <trans-unit id="categoryEditDialog.title" datatype="html">
-        <source> <x id="INTERPOLATION" equiv-text="{{ isEditMode ? &apos;Edytuj kategorię&apos; : &apos;Dodaj kategorię&apos; }}"/>
-</source>
-        <target> <x id="INTERPOLATION" equiv-text="{{ isEditMode ? &apos;Edytuj kategorię&apos; : &apos;Dodaj kategorię&apos; }}"/>
-</target>
+      <trans-unit id="categoryEditDialog.editTitle" datatype="html">
+        <source>Edytuj kategorię</source>
+        <target>Edit category</target>
+      </trans-unit>
+      <trans-unit id="categoryEditDialog.addTitle" datatype="html">
+        <source>Dodaj kategorię</source>
+        <target>Add category</target>
       </trans-unit>
       <trans-unit id="categoryEditDialog.name" datatype="html">
         <source>Nazwa kategorii</source>
@@ -389,13 +391,21 @@
         <source> Ukryta kategoria </source>
         <target> Hidden category </target>
       </trans-unit>
+      <trans-unit id="categoryEditDialog.delete" datatype="html">
+        <source> Usuń kategorię </source>
+        <target> Delete category </target>
+      </trans-unit>
       <trans-unit id="categoryEditDialog.cancel" datatype="html">
-        <source>Anuluj</source>
-        <target>Cancel</target>
+        <source> Anuluj </source>
+        <target> Cancel </target>
       </trans-unit>
       <trans-unit id="categoryEditDialog.save" datatype="html">
-        <source><x id="INTERPOLATION" equiv-text="{{ isEditMode ? &apos;Zapisz&apos; : &apos;Dodaj&apos; }}"/></source>
-        <target><x id="INTERPOLATION" equiv-text="{{ isEditMode ? &apos;Zapisz&apos; : &apos;Dodaj&apos; }}"/></target>
+        <source>Zapisz</source>
+        <target>Save</target>
+      </trans-unit>
+      <trans-unit id="categoryEditDialog.add" datatype="html">
+        <source>Dodaj</source>
+        <target>Add</target>
       </trans-unit>
       <trans-unit id="subcategoryEditDialog.title" datatype="html">
         <source> <x id="INTERPOLATION" equiv-text="{{ isEditMode ? &apos;Edytuj podkategorię&apos; : &apos;Dodaj podkategorię&apos; }}"/>
@@ -438,54 +448,6 @@
       <trans-unit id="settings.editSubcategoryTooltip" datatype="html">
         <source>Edytuj</source>
         <target>Edit</target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.title" datatype="html">
-        <source> Edytuj kategorię </source>
-        <target> Edit category </target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.name" datatype="html">
-        <source>Nazwa kategorii</source>
-        <target>Category name</target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.color" datatype="html">
-        <source>Kolor</source>
-        <target>Color</target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.icon" datatype="html">
-        <source>Ikona</source>
-        <target>Icon</target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.sortOrder" datatype="html">
-        <source>Kolejność sortowania</source>
-        <target>Sort order</target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.transactionType" datatype="html">
-        <source>Typ transakcji</source>
-        <target>Transaction type</target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.typeExpense" datatype="html">
-        <source> Wydatek </source>
-        <target> Expense </target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.typeIncome" datatype="html">
-        <source> Przychód </source>
-        <target> Income </target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.hidden" datatype="html">
-        <source> Ukryta kategoria </source>
-        <target> Hidden category </target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.delete" datatype="html">
-        <source> Usuń kategorię </source>
-        <target> Delete category </target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.cancel" datatype="html">
-        <source> Anuluj </source>
-        <target> Cancel </target>
-      </trans-unit>
-      <trans-unit id="budgetCategoryEditDialog.save" datatype="html">
-        <source> Zapisz </source>
-        <target> Save </target>
       </trans-unit>
       <trans-unit id="settings.backupSectionTitle" datatype="html">
         <source>Kopia zapasowa i dane</source>

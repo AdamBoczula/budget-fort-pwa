@@ -45,7 +45,7 @@ Cel: Dostosowanie architektury i kodu aplikacji **Budget Fort** przed przygotowa
 - **Priorytet 1 (ścieżka pod demo):**
   - [x] Zmigrować `transaction-form.ts` z `FormsModule` (`[(ngModel)]`) na `Signal Forms`.
   - [x] Zrefaktorować `transaction-form.ts` (zbyt wiele odpowiedzialności i za dużo kodu w jednym pliku): wydzielić dedykowany serwis przejmujący logikę formularza/stanu oraz rozważyć podział widoku na mniejsze podsekcje w osobnych komponentach.
-  - [ ] Ujednolicić zduplikowane dialogi edycji kategorii (`feature-transaction` i `feature-budget`) i zmigrować formularz na `Signal Forms`.
+  - [x] Ujednolicić zduplikowane dialogi edycji kategorii (`feature-transaction` i `feature-budget`) i zmigrować formularz na `Signal Forms`.
 - [ ] **Priorytet 2 (pozostałe formularze w aplikacji):**
   - Zmigrować `subcategory-edit-dialog.ts`, `recurring-edit-dialog.ts`, `settings-recurring-section.ts`, `settings-household-section.ts`, `settings-restore-confirm-dialog.component.ts`.
   - Zmigrować `settings-budget-state.service.ts` + `budget-category-card.component.ts` oraz formularze autoryzacji (`login.component.ts`, `create-account.component.ts`).

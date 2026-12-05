@@ -7,14 +7,15 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import type { Category } from '@data-access-transaction';
+import {
+  CategoryEditDialogComponent,
+  CategoryEditDialogData,
+  CategoryEditDialogResult,
+} from '@feature-transaction';
 import { BudgetPeriodSelectorComponent, BudgetStickySaveBarComponent } from '@ui-budget';
 import { SettingsBudgetStateService } from '../../services/settings-budget-state.service';
 import { BudgetCategoryLimitsSectionComponent } from '../budget-category-limits-section/budget-category-limits-section.component';
 import { BudgetOverviewSectionComponent } from '../budget-overview-section/budget-overview-section.component';
-import {
-  CategoryEditDialogComponent,
-  CategoryEditDialogResult,
-} from '../category-edit-dialog/category-edit-dialog.component';
 
 @Component({
   selector: 'budget-settings-budget-screen',
@@ -86,10 +87,10 @@ export class SettingsBudgetScreenComponent {
   async editCategory(category: Category): Promise<void> {
     const dialogRef = this.dialog.open<
       CategoryEditDialogComponent,
-      { category: Category },
+      CategoryEditDialogData,
       CategoryEditDialogResult | undefined
     >(CategoryEditDialogComponent, {
-      data: { category },
+      data: { category, allowDelete: true },
       width: '480px',
       maxWidth: '95vw',
     });

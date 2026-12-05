@@ -1,24 +1,53 @@
-.color-grid {
+// spec: docs/qa/2026-10-21-ui-ux-audit.md
+
+.category-edit-dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.category-edit-dialog__full-width {
+  width: 100%;
+}
+
+.category-edit-dialog__picker-label {
+  display: block;
+  margin: 12px 0 4px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant, #666666);
+}
+
+.category-edit-dialog__color-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin: 8px 0;
 }
 
-.color-swatch {
+.category-edit-dialog__color-swatch {
   width: 32px;
   height: 32px;
   border-radius: 50%;
   cursor: pointer;
   border: 2px solid transparent;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
 
-  &.selected {
-    border-color: #000000;
+  &:hover,
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary, #2563eb);
+    outline-offset: 2px;
+  }
+
+  &--selected {
+    border-color: var(--mat-sys-on-surface, #000000);
     transform: scale(1.15);
   }
 }
 
-.icon-grid {
+.category-edit-dialog__icon-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -27,27 +56,33 @@
   overflow-y: auto;
 }
 
-.icon-item {
+.category-edit-dialog__icon-item {
   cursor: pointer;
   padding: 6px;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background-color 0.15s;
 
-  &.selected {
-    background: rgb(0 0 0 / 0.1);
+  &:hover,
+  &:focus-visible {
+    background: rgb(0 0 0 / 0.08);
+    outline: 2px solid var(--mat-sys-primary, #2563eb);
+    outline-offset: 2px;
+  }
+
+  &--selected {
+    background: var(--mat-sys-primary-container, rgb(37 99 235 / 0.12));
   }
 }
 
-.full-width {
-  width: 100%;
+.category-edit-dialog__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.picker-label {
-  display: block;
-  margin: 12px 0 4px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--mat-sys-on-surface-variant);
+.category-edit-dialog__delete-btn {
+  margin-right: auto;
 }
