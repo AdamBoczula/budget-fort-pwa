@@ -3,6 +3,7 @@
 
 import { Component, computed, inject, LOCALE_ID, resource } from '@angular/core';
 import { BudgetService, CategoryBudgetService, getCurrentMonthKey } from '@data-access-budget';
+import { injectSyncVersion } from '@data-access-sync';
 import { CurrencyService } from '@currency';
 import { TransactionState } from '../../service/transaction-state/transaction-state';
 import { roundHalfUp } from '../../service/dashboard-utils/money-utils';
@@ -47,10 +48,12 @@ export class HomeScreenHeroComponent {
   private readonly transactionState = inject(TransactionState);
   private readonly budgetService = inject(BudgetService);
   private readonly categoryBudgetService = inject(CategoryBudgetService);
+  private readonly syncVersion = injectSyncVersion();
   private readonly localeId = inject(LOCALE_ID);
 
   /** Monthly limit: overall budget for current month, or sum of category limits as a fallback. */
   private readonly limitResource = resource({
+    params: () => this.syncVersion(),
     loader: async () => {
       const monthKey = getCurrentMonthKey();
       const budget = await this.budgetService.getBudget(monthKey);

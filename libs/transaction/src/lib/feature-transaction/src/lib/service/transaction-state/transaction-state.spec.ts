@@ -1,15 +1,18 @@
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '@data-access-auth';
 import { SyncState } from '@data-access-sync';
-import { RecurringRuleService, TransactionService } from '@data-access-transaction';
-import { of } from 'rxjs';
+import { RecurringRuleService, Transaction, TransactionService } from '@data-access-transaction';
 
 import { TransactionState } from './transaction-state';
 
 describe('TransactionState', () => {
   let service: TransactionState;
+  let transactionsSig: ReturnType<typeof signal<Transaction[]>>;
+  let statusSig: ReturnType<typeof signal<'idle' | 'loading' | 'resolved' | 'error' | 'reloading'>>;
+  let errorSig: ReturnType<typeof signal<unknown>>;
 
-  const mockTransactions = [
+  const mockTransactions: Transaction[] = [
     {
       id: 'tx-1',
       amount: -42.5,
@@ -26,19 +29,59 @@ describe('TransactionState', () => {
     },
   ];
 
-  const transactionServiceMock = {
-    getTransactions: () => of(mockTransactions),
-    getTransactionsAsync: vi.fn().mockResolvedValue(mockTransactions),
-    addTransaction: vi.fn().mockReturnValue(of(mockTransactions[0])),
-    addTransactionAsync: vi.fn().mockResolvedValue(mockTransactions[0]),
-    editTransaction: vi.fn().mockReturnValue(of(mockTransactions[0])),
-    editTransactionAsync: vi.fn().mockResolvedValue(mockTransactions[0]),
-    deleteTransaction: vi.fn().mockReturnValue(of(undefined)),
-    deleteTransactionAsync: vi.fn().mockResolvedValue(undefined),
+  let transactionServiceMock: {
+    transactionsResource: {
+      value: () => Transaction[] | undefined;
+      status: () => string;
+      error: () => unknown;
+      reload: ReturnType<typeof vi.fn>;
+    };
+    transactions: ReturnType<(typeof signal<Transaction[]>)['asReadonly']>;
+    loading: ReturnType<typeof computed<boolean>>;
+    initialized: ReturnType<typeof computed<boolean>>;
+    error: ReturnType<(typeof signal<unknown>)['asReadonly']>;
+    transactionsCount: ReturnType<typeof computed<number>>;
+    reload: ReturnType<typeof vi.fn>;
+    getTransactionsAsync: ReturnType<typeof vi.fn>;
+    addTransactionAsync: ReturnType<typeof vi.fn>;
+    editTransactionAsync: ReturnType<typeof vi.fn>;
+    deleteTransactionAsync: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    transactionsSig = signal<Transaction[]>([...mockTransactions]);
+    statusSig = signal<'idle' | 'loading' | 'resolved' | 'error' | 'reloading'>('resolved');
+    errorSig = signal<unknown>(undefined);
+
+    const reloadSpy = vi.fn();
+    transactionServiceMock = {
+      transactionsResource: {
+        value: () => transactionsSig(),
+        status: () => statusSig(),
+        error: () => errorSig(),
+        reload: reloadSpy,
+      },
+      transactions: transactionsSig.asReadonly(),
+      loading: computed(() => ['loading', 'reloading'].includes(statusSig())),
+      initialized: computed(() => ['resolved', 'error', 'reloading'].includes(statusSig())),
+      error: errorSig.asReadonly(),
+      transactionsCount: computed(() => transactionsSig().length),
+      reload: reloadSpy,
+      getTransactionsAsync: vi.fn().mockResolvedValue(mockTransactions),
+      addTransactionAsync: vi.fn(async (tx: Transaction) => {
+        transactionsSig.update((list) => [...list, tx]);
+        return tx;
+      }),
+      editTransactionAsync: vi.fn(async (tx: Transaction) => {
+        transactionsSig.update((list) => list.map((t) => (t.id === tx.id ? tx : t)));
+        return tx;
+      }),
+      deleteTransactionAsync: vi.fn(async (id: string) => {
+        transactionsSig.update((list) => list.filter((t) => t.id !== id));
+      }),
+    };
+
     TestBed.configureTestingModule({
       providers: [
         {
@@ -55,78 +98,53 @@ describe('TransactionState', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should have transactions as empty array before resource resolves', () => {
-    // Dzięki backward-compat computed, zanim resource się rozwiąże,
-    // transactions zwraca pustą tablicę (nie undefined)
+  it('should expose empty transactions when service has no loaded transactions yet', () => {
+    transactionsSig.set([]);
     expect(service.transactions()).toEqual([]);
     expect(service.transactionsCount()).toBe(0);
     expect(service.balance()).toBe(0);
   });
 
-  it('should reflect transactions through backward-compat computed after load', async () => {
-    // Czekamy aż resource się rozwiąże (asynchronicznie)
-    await vi.waitFor(() => {
-      expect(service.transactionsResource.status()).toBe('resolved');
-    });
+  it('should reflect transactions from TransactionService after load', () => {
+    expect(service.transactionsResource.status()).toBe('resolved');
     expect(service.transactions().length).toBe(2);
     expect(service.transactions()).toEqual(mockTransactions);
     expect(service.transactionsCount()).toBe(2);
   });
 
-  it('should compute balance from transactions after loading', async () => {
-    await vi.waitFor(() => {
-      expect(service.transactionsResource.status()).toBe('resolved');
-    });
-
+  it('should compute balance from transactions after loading', () => {
     // -42.5 + 100 = 57.5
     expect(service.balance()).toBe(57.5);
   });
 
-  it('should group transactions by date after loading', async () => {
-    await vi.waitFor(() => {
-      expect(service.transactionsResource.status()).toBe('resolved');
-    });
-
+  it('should group transactions by date after loading', () => {
     const groups = service.groupedTransactions();
     expect(groups.length).toBe(2);
     expect(groups[0].transactions.length).toBeGreaterThan(0);
   });
 
-  it('should reload transactions after addTransaction', async () => {
-    await vi.waitFor(() => {
-      expect(service.transactionsResource.status()).toBe('resolved');
-    });
-
-    await service.addTransaction({
+  it('should delegate addTransaction to TransactionService and update signal state', async () => {
+    const newTx: Transaction = {
       id: 'tx-new',
       amount: -20,
       date: new Date().toISOString(),
       categoryId: 'food',
       accountId: 'default',
-    });
+    };
+    await service.addTransaction(newTx);
 
-    await vi.waitFor(() => {
-      expect(transactionServiceMock.getTransactionsAsync).toHaveBeenCalledTimes(2);
-    });
+    expect(transactionServiceMock.addTransactionAsync).toHaveBeenCalledWith(newTx);
+    expect(service.transactionsCount()).toBe(3);
   });
 
-  it('should reload transactions after deleteTransaction', async () => {
-    await vi.waitFor(() => {
-      expect(service.transactionsResource.status()).toBe('resolved');
-    });
-
+  it('should delegate deleteTransaction to TransactionService and update signal state', async () => {
     await service.deleteTransaction('tx-1');
 
-    await vi.waitFor(() => {
-      expect(transactionServiceMock.getTransactionsAsync).toHaveBeenCalledTimes(2);
-    });
+    expect(transactionServiceMock.deleteTransactionAsync).toHaveBeenCalledWith('tx-1');
+    expect(service.transactionsCount()).toBe(1);
   });
 
-  it('should reload transactions after editTransaction', async () => {
-    await vi.waitFor(() => {
-      expect(service.transactionsResource.status()).toBe('resolved');
-    });
-
+  it('should delegate editTransaction to TransactionService and update signal state', async () => {
     await service.editTransaction({
       id: 'tx-1',
       amount: -100,
@@ -135,9 +153,13 @@ describe('TransactionState', () => {
       accountId: 'default',
     });
 
-    await vi.waitFor(() => {
-      expect(transactionServiceMock.getTransactionsAsync).toHaveBeenCalledTimes(2);
-    });
+    expect(transactionServiceMock.editTransactionAsync).toHaveBeenCalledOnce();
+    expect(service.transactions().find((t) => t.id === 'tx-1')?.amount).toBe(-100);
+  });
+
+  it('should delegate refresh() to TransactionService.reload()', () => {
+    service.refresh();
+    expect(transactionServiceMock.reload).toHaveBeenCalledOnce();
   });
 
   it('should set mutationError on addTransaction failure', async () => {

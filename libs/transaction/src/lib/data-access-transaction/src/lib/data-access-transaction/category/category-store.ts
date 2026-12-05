@@ -1,42 +1,36 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { SyncQueueService } from '@data-access-sync';
-import { CATEGORY_DB_TOKEN, LocalDbService } from 'local-db';
-import { defer, Observable } from 'rxjs';
+import { CATEGORY_DB_TOKEN, LocalDbService, type Table } from 'local-db';
 import { Category } from '../model/category.type';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class CategoryStore {
   private readonly localDbService = inject(LocalDbService);
   private readonly syncQueue = inject(SyncQueueService, { optional: true });
 
-  private get categoriesTable() {
+  private get categoriesTable(): Table<Category, string> {
     return this.localDbService.getTable<Category, string>(CATEGORY_DB_TOKEN);
-  }
-
-  public getCategories(): Observable<Category[]> {
-    return defer(() => this.categoriesTable.orderBy('sortOrder').toArray());
   }
 
   public async getCategoriesAsync(): Promise<Category[]> {
     return this.categoriesTable.orderBy('sortOrder').toArray();
   }
 
-  public seedCategoriesIfEmpty(categories: ReadonlyArray<Category>): Observable<void> {
-    return defer(async () => {
-      const count = await this.categoriesTable.count();
+  public async seedCategoriesIfEmpty(categories: ReadonlyArray<Category>): Promise<boolean> {
+    const count = await this.categoriesTable.count();
 
-      if (count > 0 || categories.length === 0) {
-        return;
-      }
+    if (count > 0 || categories.length === 0) {
+      return false;
+    }
 
-      await this.categoriesTable.bulkPut([...categories]);
-    });
+    await this.categoriesTable.bulkPut([...categories]);
+    return true;
   }
 
   /* ---- CRUD ---- */
 
   /** Upsert a single category (create or full update). */
-  public async updateCategoryAsync(category: Category): Promise<void> {
+  public async updateCategoryAsync(category: Category): Promise<Category> {
     category.updatedAt = category.updatedAt || new Date().toISOString();
     await this.categoriesTable.put(category);
     await this.syncQueue?.enqueue(
@@ -45,6 +39,7 @@ export class CategoryStore {
       'upsert',
       category as unknown as Record<string, unknown>,
     );
+    return category;
   }
 
   /** Delete a category by its primary key. */
@@ -54,7 +49,7 @@ export class CategoryStore {
   }
 
   /** Add a new category. */
-  public async createCategoryAsync(category: Category): Promise<void> {
+  public async createCategoryAsync(category: Category): Promise<Category> {
     category.updatedAt = category.updatedAt || new Date().toISOString();
     await this.categoriesTable.put(category);
     await this.syncQueue?.enqueue(
@@ -63,6 +58,7 @@ export class CategoryStore {
       'upsert',
       category as unknown as Record<string, unknown>,
     );
+    return category;
   }
 
   /**

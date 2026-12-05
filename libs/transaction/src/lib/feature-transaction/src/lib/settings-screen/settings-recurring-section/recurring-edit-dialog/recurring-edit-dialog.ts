@@ -1,6 +1,6 @@
 // spec: docs/specs/transaction/recurring-transactions.md
 
-import { Component, computed, inject, resource } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -107,10 +107,7 @@ export class RecurringEditDialogComponent {
   private readonly dialogRef = inject(MatDialogRef<RecurringEditDialogComponent>);
   private readonly data = inject<RecurringEditDialogData>(MAT_DIALOG_DATA, { optional: true });
 
-  protected readonly categoriesResource = resource({
-    loader: async () => this.categoryService.getCategoriesAsync(),
-  });
-  protected readonly categories = computed(() => this.categoriesResource.value() ?? []);
+  protected readonly categories = this.categoryService.categories;
 
   protected isEditMode = false;
   protected categoryId = '';

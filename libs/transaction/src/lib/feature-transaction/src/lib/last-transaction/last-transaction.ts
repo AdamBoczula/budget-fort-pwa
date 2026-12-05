@@ -1,13 +1,13 @@
 // spec: docs/qa/2026-10-21-ui-ux-audit.md
 // spec: docs/specs/budget/poprawa-ux-ui-mvp.md
 
-import { Component, computed, inject, resource } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { Category, CategoryService, Transaction } from '@data-access-transaction';
+import { CategoryService, Transaction } from '@data-access-transaction';
 import { TransactionDialogService } from '../service/transaction-dialog/transaction-dialog.service';
 import { TransactionState } from '../service/transaction-state/transaction-state';
 import { LastTransactionItemComponent } from './last-transaction-item/last-transaction-item';
@@ -72,26 +72,8 @@ export class LastTransactionComponent {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
-  /**
-   * Signal-based category lookup map.
-   * Loaded via `resource()` for consistency with the rest of the app.
-   */
-  private readonly categoriesResource = resource({
-    loader: async () => {
-      return this.categoryService.getCategoriesAsync();
-    },
-  });
-
-  /** Categories as a flat list (backward compat). */
-  private readonly categories = computed(() => this.categoriesResource.value() ?? []);
-
-  protected readonly categoryMap = computed(() => {
-    const map: Record<string, Category> = {};
-    for (const cat of this.categories()) {
-      map[cat.id] = cat;
-    }
-    return map;
-  });
+  /** Signal-based category lookup map from CategoryService (Single Source of Truth). */
+  protected readonly categoryMap = this.categoryService.categoryMap;
 
   /**
    * All transactions from the current month, sorted by date descending.

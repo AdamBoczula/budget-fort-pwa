@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { LocalDbService } from 'local-db';
-import { firstValueFrom, of } from 'rxjs';
 import { Transaction } from '../model/transaction.type';
 
 import { TransactionStore } from './transaction-store';
@@ -11,6 +10,7 @@ describe('TransactionStore', () => {
     toArray: ReturnType<typeof vi.fn>;
     add: ReturnType<typeof vi.fn>;
     put: ReturnType<typeof vi.fn>;
+    delete: ReturnType<typeof vi.fn>;
     clear: ReturnType<typeof vi.fn>;
     bulkPut: ReturnType<typeof vi.fn>;
   };
@@ -39,6 +39,7 @@ describe('TransactionStore', () => {
       toArray: vi.fn(),
       add: vi.fn(),
       put: vi.fn(),
+      delete: vi.fn(),
       clear: vi.fn(),
       bulkPut: vi.fn(),
     };
@@ -60,7 +61,7 @@ describe('TransactionStore', () => {
   it('should get all transactions', async () => {
     mockTable.toArray.mockResolvedValue([sampleTransaction]);
 
-    const result = await firstValueFrom(service.getTransactions());
+    const result = await service.getTransactionsAsync();
 
     expect(result).toEqual([sampleTransaction]);
     expect(mockTable.toArray).toHaveBeenCalledOnce();
@@ -69,7 +70,7 @@ describe('TransactionStore', () => {
   it('should return empty array when no transactions exist', async () => {
     mockTable.toArray.mockResolvedValue([]);
 
-    const result = await firstValueFrom(service.getTransactions());
+    const result = await service.getTransactionsAsync();
 
     expect(result).toEqual([]);
   });
@@ -77,7 +78,7 @@ describe('TransactionStore', () => {
   it('should add a transaction', async () => {
     mockTable.add.mockResolvedValue(sampleTransaction.id);
 
-    const result = await firstValueFrom(service.addTransaction(sampleTransaction));
+    const result = await service.addTransactionAsync(sampleTransaction);
 
     expect(result).toEqual(sampleTransaction);
     expect(mockTable.add).toHaveBeenCalledWith(sampleTransaction);
@@ -86,23 +87,30 @@ describe('TransactionStore', () => {
   it('should update a transaction', async () => {
     mockTable.put.mockResolvedValue(sampleTransaction.id);
 
-    const result = await firstValueFrom(service.updateTransaction(sampleTransaction));
+    const result = await service.updateTransactionAsync(sampleTransaction);
 
     expect(result).toEqual(sampleTransaction);
     expect(mockTable.put).toHaveBeenCalledWith(sampleTransaction);
   });
 
+  it('should delete a transaction', async () => {
+    mockTable.delete.mockResolvedValue(undefined);
+
+    await service.deleteTransactionAsync('tx-1');
+
+    expect(mockTable.delete).toHaveBeenCalledWith('tx-1');
+  });
+
   it('should set transactions (clear + bulkPut)', async () => {
     const transactions = [sampleTransaction];
 
-    // Mock database.transaction to execute the callback
     mockDb.transaction.mockImplementation(
       (_mode: string, _table: unknown, callback: () => Promise<void>) => callback(),
     );
     mockTable.clear.mockResolvedValue(undefined);
     mockTable.bulkPut.mockResolvedValue(undefined);
 
-    const result = await firstValueFrom(service.setTransactions(transactions));
+    const result = await service.setTransactionsAsync(transactions);
 
     expect(result).toEqual(transactions);
     expect(mockTable.clear).toHaveBeenCalledOnce();
@@ -115,7 +123,7 @@ describe('TransactionStore', () => {
     );
     mockTable.clear.mockResolvedValue(undefined);
 
-    const result = await firstValueFrom(service.setTransactions([]));
+    const result = await service.setTransactionsAsync([]);
 
     expect(result).toEqual([]);
     expect(mockTable.clear).toHaveBeenCalledOnce();

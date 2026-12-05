@@ -1,6 +1,6 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { of } from 'rxjs';
 import { HomePageScreen } from './home-screen';
 import { CategoryService, Category } from '@data-access-transaction';
 import { BudgetService, CategoryBudgetService } from '@data-access-budget';
@@ -34,9 +34,12 @@ describe('HomePageScreen', () => {
   ];
 
   const mockCategoryService = {
-    getVisibleCategories: () => of(mockCategories),
+    visibleCategories: signal(mockCategories).asReadonly(),
+    categoryMap: signal<Record<string, Category>>({
+      food: mockCategories[0],
+      income: mockCategories[1],
+    }).asReadonly(),
     getVisibleCategoriesAsync: () => Promise.resolve(mockCategories),
-    getCategories: () => of(mockCategories),
     getCategoriesAsync: () => Promise.resolve(mockCategories),
   };
 

@@ -1,6 +1,7 @@
 // spec: docs/specs/budget/przeglad-historii-budzetu.md
 // spec: docs/specs/budget/future-month-budget-planning.md
 
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -65,7 +66,13 @@ const MOCK_CATEGORY_BUDGETS = [
 describe('SettingsBudgetScreenComponent', () => {
   let fixture: ComponentFixture<SettingsBudgetScreenComponent>;
 
+  const visibleCategoriesSig = signal<Category[]>(MOCK_EXPENSE_CATEGORIES);
+  const transactionsSig = signal<unknown[]>([]);
+
   const mockCategoryService = {
+    visibleCategories: visibleCategoriesSig.asReadonly(),
+    loading: signal(false).asReadonly(),
+    reload: vi.fn(),
     getVisibleCategoriesAsync: vi.fn().mockResolvedValue(MOCK_EXPENSE_CATEGORIES),
     getCategoriesAsync: vi.fn().mockResolvedValue(MOCK_EXPENSE_CATEGORIES),
   };
@@ -86,6 +93,9 @@ describe('SettingsBudgetScreenComponent', () => {
   };
 
   const mockTransactionService = {
+    transactions: transactionsSig.asReadonly(),
+    loading: signal(false).asReadonly(),
+    reload: vi.fn(),
     getTransactionsAsync: vi.fn().mockResolvedValue([]),
   };
 
@@ -103,8 +113,13 @@ describe('SettingsBudgetScreenComponent', () => {
     }),
   };
 
-  async function setup(categoryBudgets = MOCK_CATEGORY_BUDGETS): Promise<void> {
+  async function setup(
+    categoryBudgets = MOCK_CATEGORY_BUDGETS,
+    options?: { categories?: Category[]; transactions?: unknown[] },
+  ): Promise<void> {
     vi.clearAllMocks();
+    visibleCategoriesSig.set(options?.categories ?? MOCK_EXPENSE_CATEGORIES);
+    transactionsSig.set(options?.transactions ?? []);
     mockBudgetService.getBudget.mockResolvedValue({
       id: 1,
       amount: 5000,
@@ -112,8 +127,10 @@ describe('SettingsBudgetScreenComponent', () => {
     });
     mockCategoryBudgetService.getAll.mockResolvedValue(categoryBudgets);
     mockCategoryBudgetService.getByMonth.mockResolvedValue(categoryBudgets);
-    mockCategoryService.getVisibleCategoriesAsync.mockResolvedValue(MOCK_EXPENSE_CATEGORIES);
-    mockTransactionService.getTransactionsAsync.mockResolvedValue([]);
+    mockCategoryService.getVisibleCategoriesAsync.mockResolvedValue(
+      options?.categories ?? MOCK_EXPENSE_CATEGORIES,
+    );
+    mockTransactionService.getTransactionsAsync.mockResolvedValue(options?.transactions ?? []);
 
     mockDialog.open.mockReturnValue({
       afterClosed: () => ({
@@ -215,9 +232,7 @@ describe('SettingsBudgetScreenComponent', () => {
       },
     ];
 
-    mockCategoryService.getVisibleCategoriesAsync.mockResolvedValue(mixedCategories);
-
-    await setup();
+    await setup(MOCK_CATEGORY_BUDGETS, { categories: mixedCategories });
 
     const categoryCards = fixture.debugElement.queryAll(By.css('budget-category-card'));
     expect(categoryCards.length).toBe(2);
@@ -306,12 +321,12 @@ describe('SettingsBudgetScreenComponent', () => {
     const prevMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
     const prevMonthDate = `${prevYear}-${String(prevMonth + 1).padStart(2, '0')}-15T12:00:00.000Z`;
 
-    mockTransactionService.getTransactionsAsync.mockResolvedValue([
-      { id: 'tx1', amount: -300, categoryId: '1', date: prevMonthDate } as never,
-      { id: 'tx2', amount: -450, categoryId: '2', date: prevMonthDate } as never,
-    ]);
-
-    await setup();
+    await setup(MOCK_CATEGORY_BUDGETS, {
+      transactions: [
+        { id: 'tx1', amount: -300, categoryId: '1', date: prevMonthDate },
+        { id: 'tx2', amount: -450, categoryId: '2', date: prevMonthDate },
+      ],
+    });
 
     fixture.componentInstance.state.getCategoryControl('1').setValue(0);
     fixture.componentInstance.state.getCategoryControl('2').setValue(0);

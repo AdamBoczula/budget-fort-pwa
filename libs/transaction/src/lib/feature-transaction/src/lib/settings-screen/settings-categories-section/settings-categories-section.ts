@@ -35,24 +35,39 @@ export class SettingsCategoriesSectionComponent {
 
   /* ---- data loading ---- */
 
-  protected readonly categoriesData = resource({
-    loader: async () => {
-      const allCategories = await this.categoryService.getCategoriesAsync();
+  protected readonly categories = this.categoryService.categories;
 
+  private readonly categoryIdsKey = computed(() =>
+    this.categories()
+      .map((c) => c.id)
+      .join(','),
+  );
+
+  protected readonly subcategoriesData = resource({
+    params: () => ({
+      idsKey: this.categoryIdsKey(),
+      revision:
+        typeof this.subcategoryService.revision === 'function'
+          ? this.subcategoryService.revision()
+          : 0,
+    }),
+    loader: async ({ params }) => {
+      const ids = params.idsKey ? params.idsKey.split(',') : [];
       const map = new Map<string, Subcategory[]>();
-      for (const category of allCategories) {
-        const subs = await this.subcategoryService.getSubcategoriesAsync(category.id);
-        map.set(category.id, subs);
+      for (const categoryId of ids) {
+        const subs = await this.subcategoryService.getSubcategoriesAsync(categoryId);
+        map.set(categoryId, subs);
       }
-
-      return { categories: allCategories, subcategoriesByCategory: map };
+      return map;
     },
   });
 
-  protected readonly categories = computed(() => this.categoriesData.value()?.categories ?? []);
+  protected readonly isLoading = computed(
+    () => this.categoryService.loading() || this.subcategoriesData.isLoading(),
+  );
 
   protected readonly subcategoriesByCategory = computed(
-    () => this.categoriesData.value()?.subcategoriesByCategory ?? new Map(),
+    () => this.subcategoriesData.value() ?? new Map<string, Subcategory[]>(),
   );
 
   protected readonly visibleCategories = computed(() =>
@@ -73,10 +88,7 @@ export class SettingsCategoriesSectionComponent {
       CategoryEditDialogData,
       CategoryEditDialogResult
     >(CategoryEditDialogComponent, { width: '420px' });
-    const result = await ref.afterClosed().toPromise();
-    if (result) {
-      this.categoriesData.reload();
-    }
+    await ref.afterClosed().toPromise();
   }
 
   protected async editCategory(category: Category): Promise<void> {
@@ -88,10 +100,7 @@ export class SettingsCategoriesSectionComponent {
       width: '420px',
       data: { category },
     });
-    const result = await ref.afterClosed().toPromise();
-    if (result) {
-      this.categoriesData.reload();
-    }
+    await ref.afterClosed().toPromise();
   }
 
   protected async deleteCategory(category: Category): Promise<void> {
@@ -99,7 +108,6 @@ export class SettingsCategoriesSectionComponent {
       return;
     }
     await this.categoryService.deleteCategoryAsync(category.id);
-    this.categoriesData.reload();
   }
 
   /* ---- subcategory CRUD ---- */
@@ -115,7 +123,7 @@ export class SettingsCategoriesSectionComponent {
     });
     const result = await ref.afterClosed().toPromise();
     if (result) {
-      this.categoriesData.reload();
+      this.subcategoriesData.reload();
     }
   }
 
@@ -130,7 +138,7 @@ export class SettingsCategoriesSectionComponent {
     });
     const result = await ref.afterClosed().toPromise();
     if (result) {
-      this.categoriesData.reload();
+      this.subcategoriesData.reload();
     }
   }
 
@@ -139,6 +147,6 @@ export class SettingsCategoriesSectionComponent {
       return;
     }
     await this.subcategoryService.deleteSubcategoryAsync(subcategory.id);
-    this.categoriesData.reload();
+    this.subcategoriesData.reload();
   }
 }

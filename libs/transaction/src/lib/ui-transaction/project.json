@@ -4,7 +4,7 @@
   "sourceRoot": "libs/transaction/src/lib/ui-transaction/src",
   "prefix": "transaction",
   "projectType": "library",
-  "tags": ["type:ui"],
+  "tags": ["type:ui", "scope:transaction"],
   "targets": {
     "lint": {
       "executor": "@nx/eslint:lint"

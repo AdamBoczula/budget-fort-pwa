@@ -16,12 +16,8 @@ import {
   isFutureMonth,
   isWithinPlanningWindow,
 } from '@data-access-budget';
-import {
-  Category,
-  CategoryService,
-  Transaction,
-  TransactionService,
-} from '@data-access-transaction';
+import { injectSyncVersion } from '@data-access-sync';
+import { Category, CategoryService, TransactionService } from '@data-access-transaction';
 import { BudgetPeriodMode, capitalizeFirst, isInMonth } from '@ui-budget';
 import { BudgetAggregationService } from './budget-aggregation.service';
 import { BudgetState } from './budget-state';
@@ -47,6 +43,7 @@ export class SettingsBudgetStateService {
   private readonly transactionService = inject(TransactionService);
   private readonly budgetState = inject(BudgetState);
   private readonly currencyService = inject(CurrencyService);
+  private readonly syncVersion = injectSyncVersion();
 
   readonly saving = signal(false);
   readonly categoryForm = new FormRecord<FormControl<number | null>>({});
@@ -144,26 +141,24 @@ export class SettingsBudgetStateService {
     return 'history';
   });
 
-  readonly categoriesResource = resource({
-    loader: async () => this.categoryService.getVisibleCategoriesAsync(),
-  });
-
   private readonly selectedCategoryBudgetsResource = resource({
-    params: () => this.selectedMonthKey(),
-    loader: async ({ params }) => this.categoryBudgetService.getByMonth(params),
+    params: () => ({
+      monthKey: this.selectedMonthKey(),
+      syncVersion: this.syncVersion(),
+    }),
+    loader: async ({ params }) => this.categoryBudgetService.getByMonth(params.monthKey),
   });
 
   private readonly previousCategoryBudgetsResource = resource({
-    params: () => this.previousMonthKey(),
-    loader: async ({ params }) => this.categoryBudgetService.getByMonth(params),
-  });
-
-  readonly transactionsResource = resource<Transaction[], unknown>({
-    loader: async () => this.transactionService.getTransactionsAsync(),
+    params: () => ({
+      monthKey: this.previousMonthKey(),
+      syncVersion: this.syncVersion(),
+    }),
+    loader: async ({ params }) => this.categoryBudgetService.getByMonth(params.monthKey),
   });
 
   readonly selectedPeriodSpent = computed(() => {
-    const txs = this.transactionsResource.value() ?? [];
+    const txs = this.transactionService.transactions();
     const year = this.selectedYear();
     const mode = this.periodMode();
 
@@ -184,7 +179,7 @@ export class SettingsBudgetStateService {
 
   /** Only show expense categories for budget limits (treat missing transactionType as expense). */
   readonly expenseCategories = computed(() => {
-    const cats = this.categoriesResource.value() ?? [];
+    const cats = this.categoryService.visibleCategories();
     return cats.filter((c) => (c.transactionType ?? 'expense') === 'expense');
   });
 
@@ -201,10 +196,10 @@ export class SettingsBudgetStateService {
     this.agg.setFormValueFn(() => this.categoryForm.value as Record<string, number | null>);
 
     effect(() => {
-      this.agg.transactions.set(this.transactionsResource.value() ?? []);
+      this.agg.transactions.set(this.transactionService.transactions());
     });
     effect(() => {
-      this.agg.categories.set(this.categoriesResource.value() ?? []);
+      this.agg.categories.set(this.categoryService.visibleCategories());
     });
     effect(() => {
       this.agg.categoryBudgets.set(this.selectedCategoryBudgetsResource.value() ?? []);
@@ -226,9 +221,9 @@ export class SettingsBudgetStateService {
     });
 
     effect(() => {
-      const catsStatus = this.categoriesResource.status();
+      const catsLoading = this.categoryService.loading();
       const budgetsStatus = this.selectedCategoryBudgetsResource.status();
-      if (catsStatus !== 'loading' && budgetsStatus !== 'loading') {
+      if (!catsLoading && budgetsStatus !== 'loading') {
         this.initialLoadComplete.set(true);
       }
     });
@@ -312,7 +307,6 @@ export class SettingsBudgetStateService {
   }
 
   reloadAfterCategoryChange(): void {
-    this.categoriesResource.reload();
     this.budgetState.reload();
   }
 

@@ -1,17 +1,16 @@
 // spec: docs/specs/transaction/recurring-transactions.md
 
+import { signal } from '@angular/core';
 import { render, screen } from '@testing-library/angular';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { CategoryService, RecurringTransactionRule } from '@data-access-transaction';
 import { RecurringEditDialogComponent } from './recurring-edit-dialog';
 
 describe('RecurringEditDialogComponent', () => {
+  const mockCategories = [{ id: 'housing', name: 'Mieszkanie', colorHex: '#3b82f6', icon: 'home' }];
   const mockCategoryService = {
-    getCategoriesAsync: vi
-      .fn()
-      .mockResolvedValue([
-        { id: 'housing', name: 'Mieszkanie', colorHex: '#3b82f6', icon: 'home' },
-      ]),
+    categories: signal(mockCategories).asReadonly(),
+    getCategoriesAsync: vi.fn().mockResolvedValue(mockCategories),
   };
 
   // covers: docs/specs/transaction/recurring-transactions.md#AC-4

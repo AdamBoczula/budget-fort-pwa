@@ -1,15 +1,14 @@
-import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { inject, Service, signal } from '@angular/core';
 import { Subcategory } from '../model/subcategory.type';
 import { SubcategoryStore } from './subcategory-store';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class SubcategoryService {
   private readonly subcategoryStore = inject(SubcategoryStore);
+  private readonly _revision = signal(0);
 
-  public getSubcategories(categoryId: string): Observable<Subcategory[]> {
-    return this.subcategoryStore.getSubcategories(categoryId);
-  }
+  /** Incremented after mutations so view-local subcategory resources can reload reactively. */
+  public readonly revision = this._revision.asReadonly();
 
   public async getSubcategoriesAsync(categoryId: string): Promise<Subcategory[]> {
     const subcategories = await this.subcategoryStore.getSubcategoriesAsync(categoryId);
@@ -25,6 +24,7 @@ export class SubcategoryService {
       categoryId,
       name: name.trim(),
     });
+    this._revision.update((v) => v + 1);
   }
 
   /* ---- CRUD ---- */
@@ -32,11 +32,13 @@ export class SubcategoryService {
   /** Update a subcategory (e.g. rename). */
   public async updateSubcategoryAsync(subcategory: Subcategory): Promise<void> {
     await this.subcategoryStore.updateSubcategoryAsync(subcategory);
+    this._revision.update((v) => v + 1);
   }
 
   /** Delete a subcategory by its primary key. */
   public async deleteSubcategoryAsync(id: string): Promise<void> {
     await this.subcategoryStore.deleteSubcategoryAsync(id);
+    this._revision.update((v) => v + 1);
   }
 
   private normalize(subcategories: Subcategory[]): Subcategory[] {

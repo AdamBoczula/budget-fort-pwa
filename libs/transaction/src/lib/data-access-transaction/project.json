@@ -4,7 +4,7 @@
   "sourceRoot": "libs/transaction/src/lib/data-access-transaction/src",
   "prefix": "transaction",
   "projectType": "library",
-  "tags": ["type:data"],
+  "tags": ["type:data", "scope:transaction"],
   "targets": {
     "lint": {
       "executor": "@nx/eslint:lint"

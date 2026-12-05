@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
 import { LocalDbService } from 'local-db';
 import { SubcategoryStore } from './subcategory-store';
 
@@ -58,7 +57,7 @@ describe('SubcategoryStore', () => {
   });
 
   it('should get subcategories for a category', async () => {
-    const result = await firstValueFrom(store.getSubcategories('transport'));
+    const result = await store.getSubcategoriesAsync('transport');
     expect(result).toHaveLength(2);
     expect(result[0].name).toBe('Samochód');
     expect(result[1].name).toBe('Naprawa');
@@ -66,7 +65,7 @@ describe('SubcategoryStore', () => {
 
   it('should add a new subcategory', async () => {
     const subcategory = { id: 'sub-new', categoryId: 'transport', name: 'Myjnia' };
-    const result = await firstValueFrom(store.addSubcategory(subcategory));
+    const result = await store.addSubcategoryAsync(subcategory);
     expect(tableMock.add).toHaveBeenCalledWith(subcategory);
     expect(result).toEqual(subcategory);
   });

@@ -4,7 +4,7 @@
   "sourceRoot": "libs/auth/ui-auth/src",
   "prefix": "auth",
   "projectType": "library",
-  "tags": ["type:ui"],
+  "tags": ["type:ui", "scope:auth"],
   "targets": {
     "lint": {
       "executor": "@nx/eslint:lint"

@@ -1,4 +1,5 @@
 // spec: docs/specs/budget/planowanie-budzetu.md
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { registerLocaleData } from '@angular/common';
@@ -30,9 +31,10 @@ describe('DashboardPageScreen', () => {
   ];
 
   const mockCategoryService = {
-    getVisibleCategories: () => of(mockCategories),
+    categoryMap: signal<Record<string, Category>>({
+      food: mockCategories[0],
+    }).asReadonly(),
     getVisibleCategoriesAsync: () => Promise.resolve(mockCategories),
-    getCategories: () => of(mockCategories),
     getCategoriesAsync: () => Promise.resolve(mockCategories),
   };
 

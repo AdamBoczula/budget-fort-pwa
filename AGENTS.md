@@ -181,7 +181,7 @@ npm exec nx e2e budget-fort-e2e --skip-nx-cache             # 5 e2e tests
 - **Timezone:** canonical reporting timezone is `Europe/Warsaw`. Centralize all month/year boundary calculations in one utility layer.
 - **Offline/PWA:** transaction create/edit must work offline-first via IndexedDB. Protect these flows with tests.
 - **Architecture:** keep transaction domain logic cohesive across `libs/transaction/**`. Respect Nx module boundaries and tags. Do not bypass boundaries for quick fixes.
-- **State:** use Angular Signals + lightweight services + resources APIs. Avoid heavy global state frameworks for MVP.
+- **State:** use Angular Signals + lightweight domain services + `resource()` APIs as Single Source of Truth per entity (`data-access-*`), with view-specific ViewModels computed in `feature-*` (see `docs/adr/009-domain-resource-state-and-scope-boundaries.md`). Avoid heavy global state frameworks for MVP.
 - **i18n:** user-facing strings must be added to the xliff files in `apps/budget-fort/src/locale/` (e.g., `messages.en.xlf`).
 - **Component design:** follow the decomposition rules in `.agents/context/02-agent-operating-model.md#component-design-standards`. Use Container/Presenter pattern for data-heavy screens. One concern per component. Container components MUST use inline templates. Extracted aggregation logic goes into dedicated `@Service()` classes. Avoid mega-components.
 - **Angular 22 specifics:** omit `standalone: true` (now default). Use `@Service()` instead of `@Injectable({ providedIn: 'root' })`. Prefer Reactive Forms over template-driven. Template MUST be inline (`template: \`...\``). Styles MUST be in a separate `.scss` file (`styleUrl: './*.component.scss'`) — never `styles: \`...\`` inline.

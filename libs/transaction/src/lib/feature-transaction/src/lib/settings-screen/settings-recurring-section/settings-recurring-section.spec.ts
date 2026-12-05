@@ -76,6 +76,15 @@ describe('SettingsRecurringSectionComponent', () => {
         {
           provide: CategoryService,
           useValue: {
+            categoryMap: signal({
+              housing: { id: 'housing', name: 'Mieszkanie', colorHex: '#3b82f6', icon: 'home' },
+              entertainment: {
+                id: 'entertainment',
+                name: 'Rozrywka',
+                colorHex: '#ec4899',
+                icon: 'movie',
+              },
+            }).asReadonly(),
             getCategoriesAsync: vi.fn().mockResolvedValue([
               { id: 'housing', name: 'Mieszkanie', colorHex: '#3b82f6', icon: 'home' },
               { id: 'entertainment', name: 'Rozrywka', colorHex: '#ec4899', icon: 'movie' },

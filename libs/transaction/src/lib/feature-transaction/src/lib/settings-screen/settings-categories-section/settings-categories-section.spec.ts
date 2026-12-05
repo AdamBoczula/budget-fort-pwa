@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { render, screen, waitFor } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import { TestBed } from '@angular/core/testing';
@@ -51,6 +52,8 @@ const MOCK_SUBCATEGORIES: Subcategory[] = [
 
 describe('SettingsCategoriesSectionComponent', () => {
   const categoryServiceMock = {
+    categories: signal(MOCK_CATEGORIES).asReadonly(),
+    loading: signal(false).asReadonly(),
     getCategoriesAsync: vi.fn().mockResolvedValue(MOCK_CATEGORIES),
     getVisibleCategoriesAsync: vi
       .fn()
@@ -62,6 +65,7 @@ describe('SettingsCategoriesSectionComponent', () => {
   };
 
   const subcategoryServiceMock = {
+    revision: signal(0).asReadonly(),
     getSubcategoriesAsync: vi.fn().mockImplementation((categoryId: string) => {
       if (categoryId === 'food') {
         return Promise.resolve(MOCK_SUBCATEGORIES);

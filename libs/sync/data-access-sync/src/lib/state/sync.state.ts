@@ -1,7 +1,7 @@
 // spec: docs/specs/sync/01-firestore-sync.md
 // spec: docs/specs/sync/02-multi-user-household.md
 
-import { computed, Injectable, signal, Signal } from '@angular/core';
+import { computed, inject, Injectable, signal, Signal } from '@angular/core';
 import { Household, SyncStateModel, SyncStatus } from '../types/sync.types';
 
 @Injectable({ providedIn: 'root' })
@@ -84,4 +84,15 @@ export class SyncState {
     this._currentHousehold.set(null);
     this._syncVersion.update((v) => v + 1);
   }
+}
+
+/**
+ * Returns a reactive sync-version signal that safely falls back to `0`
+ * when `SyncState` is absent or partially mocked in isolated tests.
+ */
+export function injectSyncVersion(): Signal<number> {
+  const syncState = inject(SyncState, { optional: true });
+  return computed(() =>
+    typeof syncState?.syncVersion === 'function' ? syncState.syncVersion() : 0,
+  );
 }

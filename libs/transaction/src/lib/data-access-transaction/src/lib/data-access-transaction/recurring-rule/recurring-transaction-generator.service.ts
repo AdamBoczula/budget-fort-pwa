@@ -1,7 +1,9 @@
 // spec: docs/specs/transaction/recurring-transactions.md
 import { inject, Injectable } from '@angular/core';
 import { RecurringRuleStore } from './recurring-rule-store';
+import { RecurringRuleService } from './recurring-rule.service';
 import { TransactionStore } from '../transaction/transaction-store';
+import { TransactionService } from '../transaction/transaction.service';
 import { Transaction } from '../model/transaction.type';
 import { getRecurringTransactionId } from '../model/recurring-rule.type';
 
@@ -9,6 +11,8 @@ import { getRecurringTransactionId } from '../model/recurring-rule.type';
 export class RecurringTransactionGeneratorService {
   private readonly ruleStore = inject(RecurringRuleStore);
   private readonly transactionStore = inject(TransactionStore);
+  private readonly transactionService = inject(TransactionService, { optional: true });
+  private readonly recurringRuleService = inject(RecurringRuleService, { optional: true });
 
   /**
    * Scans active recurring rules and generates pending transactions up to targetDate (Option A).
@@ -29,6 +33,7 @@ export class RecurringTransactionGeneratorService {
     const targetYearMonth = this.formatYearMonth(targetYear, targetMonth);
 
     const generated: Transaction[] = [];
+    let rulesUpdated = false;
 
     for (const rule of activeRules) {
       let currentMonthStr = rule.lastGeneratedMonth
@@ -83,7 +88,15 @@ export class RecurringTransactionGeneratorService {
           ...rule,
           lastGeneratedMonth: lastProcessedMonth,
         });
+        rulesUpdated = true;
       }
+    }
+
+    if (generated.length > 0) {
+      this.transactionService?.reload();
+    }
+    if (rulesUpdated) {
+      this.recurringRuleService?.reload();
     }
 
     return generated;

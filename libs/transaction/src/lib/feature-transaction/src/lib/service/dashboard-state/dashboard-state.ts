@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, LOCALE_ID, resource, signal } from '@angular/core';
+import { computed, inject, Injectable, LOCALE_ID, signal } from '@angular/core';
 import { Category, CategoryService, Transaction } from '@data-access-transaction';
 import { TransactionState } from '../transaction-state/transaction-state';
 import {
@@ -41,11 +41,7 @@ export class DashboardState {
   readonly selectedYear = signal<number>(getCurrentLocalMonth().year);
   readonly selectedMonth = signal<number>(getCurrentLocalMonth().month);
 
-  private readonly categoriesResource = resource({
-    loader: async () => this.categoryService.getCategoriesAsync(),
-  });
-
-  readonly categories = computed(() => this.categoriesResource.value() ?? []);
+  readonly categories = this.categoryService.categories;
 
   readonly expenseCategories = computed(() =>
     this.categories().filter(

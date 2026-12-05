@@ -1,6 +1,7 @@
 // spec: docs/specs/budget/future-month-budget-planning.md
 // spec: docs/specs/budget/przeglad-historii-budzetu.md
 
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CurrencyService } from '@currency';
 import { BudgetService, CategoryBudgetService } from '@data-access-budget';
@@ -63,9 +64,15 @@ describe('SettingsBudgetStateService', () => {
       deleteByCategoryId: vi.fn().mockResolvedValue(undefined),
     };
     const mockCategoryService = {
+      visibleCategories: signal(MOCK_CATEGORIES).asReadonly(),
+      loading: signal(false).asReadonly(),
+      reload: vi.fn(),
       getVisibleCategoriesAsync: vi.fn().mockResolvedValue(MOCK_CATEGORIES),
     };
     const mockTransactionService = {
+      transactions: signal([]).asReadonly(),
+      loading: signal(false).asReadonly(),
+      reload: vi.fn(),
       getTransactionsAsync: vi.fn().mockResolvedValue([]),
     };
     const mockBudgetState = {

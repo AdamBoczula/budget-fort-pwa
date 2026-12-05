@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -45,14 +46,15 @@ describe('TransactionFormComponent', () => {
     updatedAt: '2026-08-01T00:00:00.000Z',
   };
   const mockService = {
-    getVisibleCategories: () => of([expenseCategory, anotherExpenseCategory, incomeCategory]),
+    expenseCategories: signal([expenseCategory, anotherExpenseCategory]).asReadonly(),
+    incomeCategories: signal([incomeCategory]).asReadonly(),
     getVisibleCategoriesAsync: () =>
       Promise.resolve([expenseCategory, anotherExpenseCategory, incomeCategory]),
-    getCategories: () => of([expenseCategory, anotherExpenseCategory, incomeCategory]),
     getCategoriesAsync: () =>
       Promise.resolve([expenseCategory, anotherExpenseCategory, incomeCategory]),
   };
   const mockSubcategoryService = {
+    revision: signal(0).asReadonly(),
     getSubcategoriesAsync: () => Promise.resolve([]),
     upsertSubcategoryAsync: () => Promise.resolve(),
   };

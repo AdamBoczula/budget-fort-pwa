@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -34,7 +35,7 @@ describe('CategoriesQuickAddComponent', () => {
   ];
 
   const mockService = {
-    getVisibleCategories: () => of(mockCategories),
+    visibleCategories: signal(mockCategories).asReadonly(),
     getVisibleCategoriesAsync: () => Promise.resolve(mockCategories),
     getCategoriesAsync: () => Promise.resolve(mockCategories),
   };

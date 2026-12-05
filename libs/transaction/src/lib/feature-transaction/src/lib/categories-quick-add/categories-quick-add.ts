@@ -1,7 +1,7 @@
 // spec: docs/qa/2026-10-21-ui-ux-audit.md
 // spec: docs/specs/budget/poprawa-ux-ui-mvp.md
 
-import { Component, inject, resource } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -33,7 +33,7 @@ import { TransactionDialogService } from '../service/transaction-dialog/transact
         </button>
       </div>
 
-      @if (categories.value(); as cats) {
+      @if (categories(); as cats) {
         <div class="categories-quick-add__grid">
           @for (category of cats; track category.id) {
             <button
@@ -60,12 +60,8 @@ export class CategoriesQuickAddComponent {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
-  /** Kategorie załadowane przez resource(). */
-  protected readonly categories = resource({
-    loader: async () => {
-      return this.categoryService.getVisibleCategoriesAsync();
-    },
-  });
+  /** Współdzielona lista widocznych kategorii z CategoryService. */
+  protected readonly categories = this.categoryService.visibleCategories;
 
   protected openTransactionForm(category: Category): void {
     this.transactionDialogService.openCreateDialog(
@@ -82,7 +78,6 @@ export class CategoriesQuickAddComponent {
     });
     dialogRef.afterClosed().subscribe((result: CategoryEditDialogResult | null) => {
       if (result) {
-        this.categories.reload();
         this.snackBar.open(
           $localize`:@@categoriesQuickAdd.addedCategory:Dodano kategorię.`,
           undefined,

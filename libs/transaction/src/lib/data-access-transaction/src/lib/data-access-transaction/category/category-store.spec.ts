@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
 import { LocalDbService } from 'local-db';
 import { Category } from '../model/category.type';
 import { CategoryStore } from './category-store';
@@ -67,22 +66,34 @@ describe('CategoryStore', () => {
   });
 
   it('should get categories sorted by sortOrder', async () => {
-    const result = await firstValueFrom(store.getCategories());
+    const result = await store.getCategoriesAsync();
     expect(result).toEqual(mockCategories);
     expect(tableMock.orderBy).toHaveBeenCalledWith('sortOrder');
   });
 
-  it('should update a category via put', async () => {
+  it('should seed categories only when table is empty', async () => {
+    const skipped = await store.seedCategoriesIfEmpty(mockCategories);
+    expect(skipped).toBe(false);
+    expect(tableMock.bulkPut).not.toHaveBeenCalled();
+
+    tableMock.count.mockResolvedValue(0);
+    const seeded = await store.seedCategoriesIfEmpty(mockCategories);
+    expect(seeded).toBe(true);
+    expect(tableMock.bulkPut).toHaveBeenCalledWith(mockCategories);
+  });
+
+  it('should update a category via put and return it', async () => {
     const updated: Category = {
       ...mockCategories[0],
       name: 'Jedzenie i picie',
       updatedAt: '2026-08-01T00:00:00.000Z',
     };
-    await store.updateCategoryAsync(updated);
+    const result = await store.updateCategoryAsync(updated);
     expect(tableMock.put).toHaveBeenCalledWith(updated);
+    expect(result).toEqual(updated);
   });
 
-  it('should create a category via put', async () => {
+  it('should create a category via put and return it', async () => {
     const created: Category = {
       id: 'new-cat',
       name: 'Nowa',
@@ -93,8 +104,9 @@ describe('CategoryStore', () => {
       createdAt: '2026-08-01T00:00:00.000Z',
       updatedAt: '2026-08-01T00:00:00.000Z',
     };
-    await store.createCategoryAsync(created);
+    const result = await store.createCategoryAsync(created);
     expect(tableMock.put).toHaveBeenCalledWith(created);
+    expect(result).toEqual(created);
   });
 
   it('should delete a category by id', async () => {

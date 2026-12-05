@@ -4,7 +4,7 @@
   "sourceRoot": "libs/budget/data-access-budget/src",
   "prefix": "budget",
   "projectType": "library",
-  "tags": ["type:data"],
+  "tags": ["type:data", "scope:budget"],
   "targets": {
     "lint": {
       "executor": "@nx/eslint:lint"

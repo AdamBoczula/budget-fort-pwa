@@ -2,7 +2,7 @@
 // spec: docs/specs/sync/02-multi-user-household.md
 
 import { TestBed } from '@angular/core/testing';
-import { SyncState } from './sync.state';
+import { injectSyncVersion, SyncState } from './sync.state';
 import { Household } from '../types/sync.types';
 
 describe('SyncState', () => {
@@ -108,5 +108,32 @@ describe('SyncState', () => {
     const v1 = state.syncVersion();
     state.notifyDataSynced();
     expect(state.syncVersion()).toBe(v1 + 1);
+  });
+});
+
+describe('injectSyncVersion', () => {
+  it('should track SyncState.syncVersion() reactively when provided', () => {
+    TestBed.configureTestingModule({ providers: [SyncState] });
+    const syncState = TestBed.inject(SyncState);
+    const version = TestBed.runInInjectionContext(() => injectSyncVersion());
+
+    expect(version()).toBe(0);
+    syncState.notifyDataSynced();
+    expect(version()).toBe(1);
+  });
+
+  it('should fall back to 0 when SyncState is null or a partial mock', () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: SyncState, useValue: null }],
+    });
+    const nullVersion = TestBed.runInInjectionContext(() => injectSyncVersion());
+    expect(nullVersion()).toBe(0);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: SyncState, useValue: {} }],
+    });
+    const partialVersion = TestBed.runInInjectionContext(() => injectSyncVersion());
+    expect(partialVersion()).toBe(0);
   });
 });

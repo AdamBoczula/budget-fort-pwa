@@ -3,11 +3,10 @@
 import { inject } from '@angular/core';
 import { ResolveFn } from '@angular/router';
 import {
-  CategoryStore,
+  CategoryService,
   MOCK_PL_CATEGORIES,
   RecurringTransactionGeneratorService,
 } from '@data-access-transaction';
-import { firstValueFrom } from 'rxjs';
 
 /**
  * Seeds default categories in IndexedDB on startup if empty,
@@ -15,12 +14,12 @@ import { firstValueFrom } from 'rxjs';
  * A persistence failure must not prevent the application from starting.
  */
 export function initializeCategoriesFactory(
-  categoryStore: CategoryStore,
+  categoryService: CategoryService,
   recurringGenerator?: RecurringTransactionGeneratorService,
 ): () => Promise<void> {
   return async () => {
     try {
-      await firstValueFrom(categoryStore.seedCategoriesIfEmpty(MOCK_PL_CATEGORIES));
+      await categoryService.seedCategoriesIfEmpty(MOCK_PL_CATEGORIES);
       if (recurringGenerator) {
         await recurringGenerator.generatePendingTransactions();
       }
@@ -32,6 +31,6 @@ export function initializeCategoriesFactory(
 
 export const categoryInitializerResolver: ResolveFn<void> = () =>
   initializeCategoriesFactory(
-    inject(CategoryStore),
+    inject(CategoryService),
     inject(RecurringTransactionGeneratorService),
   )();

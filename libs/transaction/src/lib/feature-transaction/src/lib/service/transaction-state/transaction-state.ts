@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, LOCALE_ID, resource, signal } from '@angular/core';
+import { computed, inject, Injectable, LOCALE_ID, signal } from '@angular/core';
 import { AuthService } from '@data-access-auth';
 import { SyncState } from '@data-access-sync';
 import {
@@ -21,68 +21,38 @@ export class TransactionState {
   private readonly syncState = inject(SyncState, { optional: true });
   private readonly localeId = inject(LOCALE_ID);
 
-  /**
-   * Sygnał-wersja: każda mutacja (add/delete/edit) inkrementuje tę wartość,
-   * co powoduje automatyczne przeładowanie `transactionsResource`.
-   */
-  private readonly dataVersion = signal(0);
-
   /** Komunikat błędu ostatniej operacji mutacji (add/delete/edit). */
   public readonly mutationError = signal<string | null>(null);
 
-  /**
-   * Główne źródło danych – `resource()` ładuje transakcje przy starcie
-   * i automatycznie przeładowuje gdy zmieni się `dataVersion` lub `syncVersion`.
-   */
-  readonly transactionsResource = resource({
-    params: () => ({
-      dataVersion: this.dataVersion(),
-      syncVersion:
-        typeof this.syncState?.syncVersion === 'function' ? this.syncState.syncVersion() : 0,
-    }),
-    loader: async () => {
-      return this.transactionService.getTransactionsAsync();
-    },
-  });
+  /** Współdzielony zasób transakcji z warstwy data-access (Single Source of Truth). */
+  readonly transactionsResource = this.transactionService.transactionsResource;
 
   public refresh(): void {
-    this.dataVersion.update((v) => v + 1);
+    this.transactionService.reload();
   }
 
-  /** Backward-compat computed: lista transakcji (pusta przed załadowaniem). */
-  public readonly transactions = computed(() => this.transactionsResource.value() ?? []);
+  /** Lista transakcji (pusta przed załadowaniem). */
+  public readonly transactions = this.transactionService.transactions;
 
-  /** Backward-compat computed: stan ładowania. */
-  public readonly loading = computed(() =>
-    ['loading', 'reloading'].includes(this.transactionsResource.status()),
-  );
+  /** Stan ładowania. */
+  public readonly loading = this.transactionService.loading;
 
-  /** Backward-compat computed: czy dane zostały kiedykolwiek załadowane. */
-  public readonly initialized = computed(
-    () =>
-      this.transactionsResource.status() === 'resolved' ||
-      this.transactionsResource.status() === 'error' ||
-      this.transactionsResource.status() === 'reloading',
-  );
+  /** Czy dane zostały kiedykolwiek załadowane. */
+  public readonly initialized = this.transactionService.initialized;
 
-  /** Backward-compat computed: komunikat błędu. */
+  /** Komunikat błędu ładowania. */
   public readonly error = computed<string | null>(() => {
-    const err = this.transactionsResource.error();
+    const err = this.transactionService.error();
     if (!err) {
       return null;
     }
     return this.translate('Nie udalo sie zaladowac transakcji.');
   });
 
-  public readonly transactionsCount = computed(
-    () => (this.transactionsResource.value() ?? []).length,
-  );
+  public readonly transactionsCount = this.transactionService.transactionsCount;
 
   public readonly balance = computed(() =>
-    (this.transactionsResource.value() ?? []).reduce(
-      (sum, transaction) => sum + transaction.amount,
-      0,
-    ),
+    this.transactions().reduce((sum, transaction) => sum + transaction.amount, 0),
   );
 
   public readonly groupedTransactions = computed<TransactionGroup[]>(() => {
@@ -110,7 +80,6 @@ export class TransactionState {
     try {
       this.mutationError.set(null);
       await this.transactionService.deleteTransactionAsync(id);
-      this.dataVersion.update((v) => v + 1);
     } catch {
       this.mutationError.set(this.translate('Nie udalo sie usunac transakcji.'));
     }
@@ -145,7 +114,6 @@ export class TransactionState {
         transaction.recurringRuleId = rule.id;
       }
       await this.transactionService.addTransactionAsync(transaction);
-      this.dataVersion.update((v) => v + 1);
     } catch {
       this.mutationError.set(this.translate('Nie udalo sie zapisac transakcji.'));
     }
@@ -183,7 +151,6 @@ export class TransactionState {
         }
       }
       await this.transactionService.editTransactionAsync(transaction);
-      this.dataVersion.update((v) => v + 1);
     } catch {
       this.mutationError.set(this.translate('Nie udalo sie zaktualizowac transakcji.'));
     }

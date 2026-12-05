@@ -1,102 +1,132 @@
-# Roadmap & Future Strategic Decisions
+# Roadmap — Budget Fort
 
-Ten dokument podsumowuje strategiczne kierunki rozwoju aplikacji **Budget Fort**, ustalone decyzje architektoniczne, priorytety wdrożeniowe oraz elementy odrzucone lub odłożone na później.
+Ten dokument łączy aktualny plan prac technicznych i produktowych aplikacji **Budget Fort** z archiwum wcześniejszych decyzji strategicznych i zrealizowanych faz.
 
-Data sporządzenia: 2026-11-14
-
----
-
-## 1. Model Gospodarstwa Domowego i Synchronizacja (Multi-user)
-
-- **Koncepcja:** Aplikacja działa w oparciu o wspólne gospodarstwo domowe (`householdId`), a nie tylko pojedynczego użytkownika. Wiele osób z domowników może w tym samym czasie rejestrować lub modyfikować wydatki i budżety.
-- **Zaproszenia i dołączanie przez bezpośredni link (Deep Link / Invite Link):**
-  - **Mechanizm:** Zamiast ręcznego przepisywania 6-znakowego kodu, użytkownik może skopiować gotowy link zaproszenia (np. `https://budget-fort.app/join?code=ABC123` lub z parametrem query `?invite=ABC123`).
-  - **UX dla zaproszonego:**
-    - Jeśli użytkownik jest już zalogowany: natychmiastowe potwierdzenie i dołączenie do gospodarstwa.
-    - Jeśli użytkownik nie jest zalogowany: kod zaproszenia jest zapamiętywany (w `sessionStorage`), użytkownik przechodzi logowanie/rejestrację, a po sukcesie zostaje automatycznie przypisany do zapraszającego gospodarstwa bez ponownego wpisywania kodu.
-- **Rozwiązywanie konfliktów:**
-  - **Przyjęta strategia:** **Field-level Last-Write-Wins (LWW)** w oparciu o stempel czasu `updatedAt`.
-  - **Dlaczego:** Wpisywanie wydatków to w >95% operacje dopisywania (append-only). Równoczesna edycja tego samego wpisu zdarza się marginalnie rzadko.
-  - **Ekran/modal rozwiązywania konfliktów w UI:** **Odrzucony na tym etapie.** Zamiast blokujących modali i skomplikowanego diffowania pól przy kasie w sklepie, zachowujemy automatyczny merge LWW. Jeśli w przyszłości powstaną realne problemy z nadpisywaniem danych, temat zostanie wznowiony (np. w postaci asynchronicznego logu aktywności).
-- **Identyfikacja danych:**
-  - Każda transakcja i budżet będą posiadać powiązanie z `householdId` oraz opcjonalnie `authorId`.
+Data aktualizacji: 2026-12-04
 
 ---
 
-## 2. Transakcje Rekurencyjne (np. stałe comiesięczne opłaty)
+## Aktualny plan: Refaktoryzacja pod WebMCP & Gemini Nano
 
-- **Koncepcja:** Możliwość oznaczenia wydatku/przychodu jako powtarzalnego (na ten moment: interwał miesięczny, np. czynsz, subskrypcje, media).
-- **Architektura (Offline-First):**
-  - Model reguły rekurencji w bazie (np. `RecurringTransactionRule`).
-  - **Generowanie wpisów na startup aplikacji:**
-    - Podczas uruchamiania (`APP_INITIALIZER` lub serwis domenowy) aplikacja porównuje datę `lastGeneratedMonth` z aktualnym miesiącem.
-    - Brakujące instancje transakcji są dopisywane bezpośrednio do IndexedDB i oznaczane do synchronizacji z chmurą.
-  - **Dlaczego nie Service Worker:** Service Worker na urządzeniach mobilnych (zwłaszcza iOS Safari) jest usypiany w tle i nie ma gwarancji obudzenia 1. dnia miesiąca bez otwarcia aplikacji. Startup w IndexedDB jest w 100% deterministyczny, prosty i działa w pełni offline.
+> [!WARNING]
+> **Sekcja tymczasowa (plan roboczy).**
+> Po wykonaniu wszystkich zadań z poniższej checklisty tę sekcję należy usunąć z `docs/roadmap.md`.
+
+Cel: Dostosowanie architektury i kodu aplikacji **Budget Fort** przed przygotowaniem prezentacji oraz live demo **WebMCP** i lokalnego **Gemini Nano** w Google Chrome.
+
+### Stan wyjściowy (audyt z 2026-12-02)
+
+- **Stack aktywnej aplikacji:** Angular `22.0.6`, Angular Material, PWA (`@angular/service-worker`), Dexie (IndexedDB), monorepo Nx (aplikacja nie korzysta z Ionic).
+- **`@ngrx/signals`:** brak w `package.json`. Obecne pliki `*-store.ts` w `data-access-transaction` (`TransactionStore`, `CategoryStore`, `SubcategoryStore`, `RecurringRuleStore`) pełnią rolę bezstanowych repozytoriów Dexie, a stan reaktywny jest rozproszony w serwisach w warstwach `feature-*` (`TransactionState`, `DashboardState`, `BudgetState`, `SettingsBudgetStateService`) z lokalnymi sygnałami `dataVersion`.
+- **`resource()` / `rxResource()`:**
+  - `resource()` jest używane **18 razy w 11 plikach** (w tym **8x** zduplikowane ładowanie kategorii i **3x** zduplikowane ładowanie transakcji).
+  - `rxResource()` nie jest używane w żadnym miejscu (**0 wystąpień**).
+  - W `data-access-transaction` utrzymywane są równolegle metody zwracające `Observable` (`defer(() => ...)`) oraz metody `*Async()` zwracające `Promise`.
+- **`Signal Forms`:**
+  - Brak użycia (**0 wystąpień**), mimo że w Angular `22.0.6` zainstalowane są już moduły `@angular/forms/signals` i `@angular/forms/signals/compat`.
+  - **7 komponentów** korzysta z `FormsModule` (`[(ngModel)]`): `transaction-form.ts`, `category-edit-dialog.ts`, `subcategory-edit-dialog.ts`, `recurring-edit-dialog.ts`, `settings-recurring-section.ts`, `settings-household-section.ts`, `settings-restore-confirm-dialog.component.ts`.
+  - **5 miejsc** korzysta z `ReactiveFormsModule` (`FormControl` / `FormRecord` / `FormBuilder`): `category-edit-dialog.component.ts` (`feature-budget`), `settings-budget-state.service.ts` + `budget-category-card.component.ts`, `login.component.ts`, `create-account.component.ts`.
+  - W projekcie istnieją dwa osobne komponenty edycji kategorii (`category-edit-dialog` w `feature-transaction` oraz `category-edit-dialog.component` w `feature-budget`).
+
+### Checklista zadań
+
+#### Etap 1: Centralizacja stanu na natywnym `resource()` w `data-access-*`, ViewModele, granice `scope:*` i ADR-009
+
+- [x] Utworzyć `docs/adr/009-domain-resource-state-and-scope-boundaries.md` dokumentujący architekturę **Domain Facade (Entity) + ViewModel**, rezygnację z `@ngrx/signals` i zasady izolacji modeli oraz zaktualizować `AGENTS.md` i `.agents/context/05-technology-stack-decisions.md`.
+- [x] Wprowadzić tagi domenowe `scope:*` w `project.json` aktywnych projektów oraz reguły `depConstraints` w `eslint.config.mjs`.
+- [x] Usunąć zbędne wrappery `Observable` / `defer(() => ...)` z repozytoriów Dexie (`*-store.ts`) i serwisów w `data-access-transaction` (czyste `Promise`).
+- [x] Scentralizować współdzielone `resource()` per encja w `CategoryService`, `TransactionService` i `RecurringRuleService` (reakcja na `SyncState.syncVersion()`, mutacje z `.update()` / `.reload()` bez `dataVersion`, sygnał rewizji w `SubcategoryService`).
+- [x] Przepiąć serwisy stanu i komponenty w `feature-transaction` i `feature-budget`: usunąć **8 zduplikowanych `categoriesResource`**, duplikaty `transactionsResource`, lokalny `rulesResource` oraz ręczne sygnały `dataVersion = signal(0)`, pozostawiając `resource()` wyłącznie dla danych zależnych od parametrów lokalnego widoku (`subcategories`, `categoryBudgets`, `limit`).
+- [x] Zaktualizować testy jednostkowe i komponentowe dla warstw `data-access-*` oraz `feature-*`.
+
+#### Etap 2: Migracja formularzy na `Signal Forms` (`@angular/forms/signals`)
+
+- [ ] Zweryfikować współpracę `@angular/forms/signals` z kontrolkami Angular Material `22.0.6` (`MatDatepicker`, `MatAutocomplete`, `MatSlideToggle`, `MatFormField`).
+- [ ] **Priorytet 1 (ścieżka pod demo):**
+  - Zmigrować `transaction-form.ts` z `FormsModule` (`[(ngModel)]`) na `Signal Forms`.
+  - Ujednolicić zduplikowane dialogi edycji kategorii (`feature-transaction` i `feature-budget`) i zmigrować formularz na `Signal Forms`.
+- [ ] **Priorytet 2 (pozostałe formularze w aplikacji):**
+  - Zmigrować `subcategory-edit-dialog.ts`, `recurring-edit-dialog.ts`, `settings-recurring-section.ts`, `settings-household-section.ts`, `settings-restore-confirm-dialog.component.ts`.
+  - Zmigrować `settings-budget-state.service.ts` + `budget-category-card.component.ts` oraz formularze autoryzacji (`login.component.ts`, `create-account.component.ts`).
+- [ ] Zaktualizować i uzupełnić testy jednostkowe oraz komponentowe formularzy.
+
+#### Etap 3: Dostosowanie metod pod `WebMCP` i integracja z lokalnym `Gemini Nano`
+
+- [ ] Zrefaktorować metody mutacji w serwisach domenowych na jawny, typowany rezultat (np. utworzony/zaktualizowany obiekt z `id` albo ustrukturyzowany obiekt błędu).
+- [ ] Wydzielić centralną walidację domenową niezależną od UI:
+  - weryfikacja istnienia `categoryId`,
+  - normalizacja kwoty i znaku dla `expense` / `income` zgodnie z regułami pieniężnymi projektu,
+  - domyślna data w kanonicznej strefie czasowej `Europe/Warsaw`.
+- [ ] Zbudować wspólną warstwę definicji narzędzi (JSON Schema + handlery na serwisach `data-access-*`) dla:
+  - `list_categories`,
+  - `create_category`,
+  - `add_transaction`,
+  - opcjonalnie `get_budget_summary`.
+- [ ] Dodać cienki adapter **WebMCP** rejestrujący narzędzia przez `navigator.modelContext.registerTool(...)` z bezpiecznym feature detection (progressive enhancement).
+- [ ] Dodać opcjonalny adapter lokalnego **Gemini Nano** (`LanguageModel` / Prompt API) z feature detection oraz obsługą postępu pobierania (`downloadprogress`), wywołujący dokładnie te same handlery narzędzi co WebMCP.
+
+#### Etap 4: Prezentacja i live demo (po zakończeniu Etapów 1–3)
+
+- [ ] Przygotować środowisko prezentacyjne w oficjalnym **Google Chrome** _(uwaga: Gemini Nano nie działa w czystym open-source Chromium)_:
+  - min. 22 GB wolnego miejsca na partycji profilu Chrome,
+  - flagi w `chrome://flags`: `#enable-webmcp-testing` (`Enabled`), `#optimization-guide-on-device-model` (`Enabled BypassPerfRequirement`), `#prompt-api-for-gemini-nano` (`Enabled`),
+  - rozszerzenie **WebMCP – Model Context Tool Inspector**,
+  - weryfikacja pobrania i statusu modelu w `chrome://components` oraz `chrome://on-device-internals`.
+- [ ] Przygotować scenariusz live demo (w tym wariant 100% offline: IndexedDB + WebMCP + Gemini Nano) oraz materiały do prezentacji.
+
+#### Etap 5: Domknięcie i sprzątanie
+
+- [ ] Uruchomić pełną bramkę jakości (Pre-PR Quality Gate):
+  - `npx nx format:check --base=origin/main`
+  - `npx nx run-many -t lint`
+  - `npm run lint:css`
+  - `npm exec nx affected -t test build e2e`
+- [ ] **Usunąć tymczasową sekcję refaktoryzacji pod WebMCP & Gemini Nano z `docs/roadmap.md`** po zakończeniu wszystkich powyższych zadań.
 
 ---
 
-## 3. Aktualizacje aplikacji (Deployments) i Automatyczna Instalacja
+## Dalsze priorytety produktowe
 
-- **Koncepcja:** Płynne wdrażanie nowych wersji bez negatywnego wpływu na UX oraz automatyczna instalacja nowej wersji u użytkowników bez konieczności ręcznego czyszczenia pamięci podręcznej.
-- **Problem braku automatycznej aktualizacji:**
-  - Przeglądarka z Service Workerem domyślnie trzyma pliki w pamięci podręcznej (Cache-First) i nie aktywuje nowego workera w locie, jeśli otwarta jest jakakolwiek karta aplikacji.
-- **Wdrożona i rozwijana strategia:**
-  - **PWA Service Worker (`@angular/service-worker` + `ngsw-config.json`):** Automatyczne hashowanie plików buildu i precyzyjne odświeżanie assetów.
-  - **Brak automatycznego wylogowywania:** Wylogowanie po deployu zostało **odrzucone** (użytkownik PWA oczekuje stałej sesji, a w trybie offline nie mógłby się ponownie zalogować).
-  - **Obsługa cyklu życia nowej wersji:**
-    - Powiadomienie Snackbar (`VERSION_READY`) z przyciskiem _„Zaktualizuj”_ podczas aktywnej pracy.
-    - Automatyczne ciche przeładowanie/aktywacja przy ponownym otwarciu lub powrocie do aplikacji (np. po przełączeniu aplikacji na telefonie).
-  - **Prace konserwacyjne / Banner w chmurze (Maintenance Banner):**
-    - Dokument w Firestore (`/app_config/maintenance`) nasłuchiwany w czasie rzeczywistym.
-    - Informowanie z wyprzedzeniem o oknach serwisowych w chmurze z uspokojeniem, że tryb offline działa nieprzerwanie.
+| Faza           | Zadanie                                                                 | Status          | Opis                                                                                                                 |
+| :------------- | :---------------------------------------------------------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **Aktualny**   | **Refaktoryzacja (natywny `resource()`, `Signal Forms`) + WebMCP/Nano** | 🚧 W realizacji | Etapy 1–5 opisane w sekcji roboczej powyżej (zob. [ADR-009](adr/009-domain-resource-state-and-scope-boundaries.md)). |
+| **P4**         | **Regulamin & Polityka prywatności**                                    | ⏳ Zaplanowano  | Ekrany informacyjne rozróżniające tryb lokalny (offline) i chmurowy (RODO / Firebase).                               |
+| **P5**         | **Privacy-first Analytics**                                             | ⏳ Zaplanowano  | Anonimowe zdarzenia behawioralne bez kwot i danych finansowych (Consent Mode v2).                                    |
+| **Przyszłość** | **Landing Page**                                                        | ⏸️ Odłożono     | Promocja i pozyskiwanie użytkowników po ustabilizowaniu produktu dla użytkowników z zewnątrz.                        |
 
 ---
 
-## 4. Warunki Użytkowania (Terms of Use) i Polityka Prywatności
+## Archive
 
-- **Koncepcja:** Przejrzystość prawna i budowa zaufania w aplikacji finansowej.
-- **Rozróżnienie trybów działania:**
-  - **Tryb Lokalny (Offline / Gość):** Zero przetwarzania danych osobowych poza urządzeniem, brak komunikacji z serwerem, pełna prywatność lokalna w IndexedDB.
-  - **Tryb Synchronizacji (Chmura / Gospodarstwo):** Przejrzysta klauzula RODO / GDPR informująca o celu przetwarzania (przechowywanie UID, e-maila i danych budżetowych w Firebase w celu współdzielenia między domownikami).
-- **Realizacja:** Dedykowane modale / zakładki w procesie logowania i ustawień profilu.
+Ta sekcja zachowuje kontekst historyczny: zrealizowane fazy oraz wcześniejsze ustalenia strategiczne z `2026-11-14`, aby nie zaśmiecać bieżącej roadmapy.
 
----
+### Zrealizowane fazy (P1–P3)
 
-## 5. Analityka (Google Analytics / Alternatywy Privacy-Friendly)
+| Faza     | Zadanie                                 | Status                       | Opis                                                                                                                                                                                                                                                                   |
+| :------- | :-------------------------------------- | :--------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **P1**   | **Transakcje rekurencyjne**             | ✅ Zrealizowano (2026-11-14) | Definicja reguł, deterministyczne generowanie instancji (`rec_${ruleId}_${YYYY-MM}`) w IndexedDB przy starcie aplikacji (offline-first).                                                                                                                               |
+| **P2**   | **Multi-user (`householdId`)**          | ✅ Zrealizowano (2026-11-14) | Podział danych na gospodarstwa domowe, synchronizacja Firebase `/households/{householdId}`, LWW. Zobacz [Spec](specs/sync/02-multi-user-household.md) i [ADR-005](adr/005-multi-user-household-data-model.md).                                                         |
+| **P2.1** | **Zaproszenia do Household przez Link** | ✅ Zrealizowano (2026-11-16) | Generowanie linku z kodem (`/join?code=...`), auto-logowanie / auto-join po autoryzacji zaproszonej osoby bez ręcznego wpisywania kodu. Zobacz [Spec](specs/sync/03-household-invite-link.md) i [ADR-007](adr/007-household-invite-deep-link.md).                      |
+| **P3**   | **Zarządzanie aktualizacjami & Banner** | ✅ Zrealizowano (2026-11-15) | PWA Service Worker (`@angular/service-worker`), powiadomienie `SwUpdate` z opcją przeładowania, banner informacyjny o planowanych pracach. Zobacz [Spec](specs/pwa/01-app-update-and-maintenance-banner.md) i [ADR-006](adr/006-pwa-update-and-maintenance-banner.md). |
 
-- **Koncepcja:** Zrozumienie sposobu korzystania z funkcji bez naruszania prywatności finansowej.
-- **Zasady zbierania danych:**
-  - **Ścisła anonimizacja:** Kategoryczny brak zbierania kwot transakcji, sald, nazw własnych czy danych finansowych.
-  - **Metryki zdarzeniowe:** Wyłącznie zdarzenia behawioralne (np. `transaction_created`, `budget_viewed`, `filter_changed`).
-  - Zgodność z Consent Mode v2 / RODO.
+- **Model Gospodarstwa Domowego i Synchronizacja (Multi-user):**
+  - Wspólne gospodarstwo domowe (`householdId`) i opcjonalnie `authorId` dla wpisów.
+  - Dołączanie przez link z kodem zaproszenia (`/join?code=...` lub `?invite=...`), zapamiętywanie kodu w `sessionStorage` dla niezalogowanych i automatyczne przypisanie po logowaniu/rejestracji.
+  - Rozwiązywanie konfliktów przez **Field-level Last-Write-Wins (LWW)** w oparciu o `updatedAt`; dedykowany ekran/modal rozwiązywania konfliktów w UI został **odrzucony na tym etapie** (ponad 95% operacji to dopisywanie wpisów).
+- **Transakcje Rekurencyjne (Offline-First):**
+  - Model `RecurringTransactionRule` (interwał miesięczny) i deterministyczne generowanie brakujących transakcji w IndexedDB przy starcie aplikacji (`APP_INITIALIZER` / serwis domenowy) zamiast Service Workera (który na iOS Safari bywa usypiany w tle).
+- **Aktualizacje aplikacji (PWA) i Maintenance Banner:**
+  - `@angular/service-worker` + `ngsw-config.json`, brak automatycznego wylogowywania po deployu (odrzucone ze względu na tryb offline i oczekiwania użytkowników PWA).
+  - Powiadomienie Snackbar (`VERSION_READY`) z przyciskiem _„Zaktualizuj”_ oraz cicha aktywacja przy ponownym otwarciu; banner prac konserwacyjnych nasłuchujący `/app_config/maintenance` w Firestore.
 
----
+### Ustalenia strategiczne i elementy odłożone / odrzucone (2026-11-14)
 
-## 6. Monetyzacja i Koszty Utrzymania
-
-- **Bannery reklamowe (AdSense itp.):** **Całkowicie odrzucone.**
-  - _Powody:_ Bardzo niski przychód przy małej/średniej skali (< kilkanaście zł/mc), negatywny wpływ na zaufanie w aplikacji finansowej, brak działania w trybie offline, degradacja wydajności i UX.
-- **Alternatywny model w przyszłości:**
-  - Podstawowy budżet lokalny za darmo na zawsze.
-  - Opcjonalny model dobrowolnego wsparcia ("Kup kawę autorowi") lub mikrosubskrypcja na pokrycie kosztów chmury przy synchronizacji wieloosobowej.
-
----
-
-## 7. Landing Page
-
-- **Status:** **Odłożony w czasie.**
-- **Założenie:** Zostanie zrealizowany dopiero po ustabilizowaniu funkcji gospodarstwa domowego (multi-user) i gdy aplikacja będzie gotowa na otwarcie dla użytkowników zewnętrznych.
-
----
-
-## Tabela Priorytetów
-
-| Faza           | Zadanie                                 | Status                                           | Opis                                                                                                                                                                                                                                                                   |
-| :------------- | :-------------------------------------- | :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **P1**         | **Transakcje rekurencyjne**             | ✅ Zrealizowano (2026-11-14)                     | Definicja reguł, deterministyczne generowanie instancji (`rec_${ruleId}_${YYYY-MM}`) w IndexedDB przy starcie aplikacji (offline-first).                                                                                                                               |
-| **P2**         | **Multi-user (`householdId`)**          | ✅ Zrealizowano (2026-11-14)                     | Podział danych na gospodarstwa domowe, synchronizacja Firebase `/households/{householdId}`, LWW. Zobacz [Spec](specs/sync/02-multi-user-household.md) i [ADR-005](adr/005-multi-user-household-data-model.md).                                                         |
-| **P2.1**       | **Zaproszenia do Household przez Link** | ✅ Zrealizowano (2026-11-16)                     | Generowanie linku z kodem (`/join?code=...`), auto-logowanie / auto-join po autoryzacji zaproszonej osoby bez ręcznego wpisywania kodu. Zobacz [Spec](specs/sync/03-household-invite-link.md) i [ADR-007](adr/007-household-invite-deep-link.md).                      |
-| **P3**         | **Zarządzanie aktualizacjami & Banner** | ✅ Zrealizowano (2026-11-15)                     | PWA Service Worker (`@angular/service-worker`), powiadomienie `SwUpdate` z opcją przeładowania, banner informacyjny o planowanych pracach. Zobacz [Spec](specs/pwa/01-app-update-and-maintenance-banner.md) i [ADR-006](adr/006-pwa-update-and-maintenance-banner.md). |
-| **P4**         | **Regulamin & Polityka prywatności**    | Ekrany informacyjne dla trybu offline vs online. |
-| **P5**         | **Privacy-first Analytics**             | Anonimowe zdarzenia bez danych kwotowych.        |
-| **Przyszłość** | **Landing Page**                        | Promocja i pozyskiwanie użytkowników.            |
+- **Warunki Użytkowania (Terms of Use) i Polityka Prywatności:**
+  - Wyraźne rozróżnienie trybu lokalnego (offline / gość: zero danych poza urządzeniem) oraz trybu synchronizacji w chmurze (klauzula RODO / GDPR dla UID, e-maila i danych budżetu w Firebase) — realizacja jako modale/zakładki przy logowaniu i w ustawieniach.
+- **Analityka (Privacy-First):**
+  - Ścisła anonimizacja: kategoryczny brak zbierania kwot, sald i nazw własnych; wyłącznie zdarzenia behawioralne (np. `transaction_created`, `budget_viewed`, `filter_changed`) zgodne z Consent Mode v2 / RODO.
+- **Monetyzacja i Koszty Utrzymania:**
+  - **Bannery reklamowe (AdSense itp.) całkowicie odrzucone** (niski przychód, utrata zaufania w aplikacji finansowej, brak działania offline, gorszy UX/wydajność).
+  - Podstawowy budżet lokalny za darmo na zawsze; w przyszłości opcjonalne dobrowolne wsparcie („Kup kawę autorowi”) lub mikrosubskrypcja na koszty chmury dla synchronizacji wieloosobowej.
+- **Landing Page:**
+  - Odłożony do czasu ustabilizowania funkcji gospodarstwa domowego i otwarcia aplikacji dla szerszego grona użytkowników zewnętrznych.

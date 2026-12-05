@@ -11,7 +11,7 @@
       "en": "apps/budget-fort/src/locale/messages.en.xlf"
     }
   },
-  "tags": ["type:app"],
+  "tags": ["type:app", "scope:app"],
   "targets": {
     "build": {
       "executor": "@angular/build:application",

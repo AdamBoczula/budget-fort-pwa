@@ -1,6 +1,6 @@
 # Technology Stack Decisions (MVP)
 
-Last updated: 2026-10-20
+Last updated: 2026-12-04
 
 ## Confirmed Stack
 
@@ -17,9 +17,10 @@ Last updated: 2026-10-20
 
 Use:
 
-- Angular Signals
-- Lightweight domain services
-- Angular resources APIs (`resource()` — note: `rxResource` and `injectResource` are NOT available in v22)
+- Angular Signals (`signal()`, `computed()`)
+- Lightweight domain services (`data-access-*`) holding one shared `resource()` per domain entity (Domain Facade + ViewModel pattern, see `docs/adr/009-domain-resource-state-and-scope-boundaries.md`)
+- View-local `resource()` only for screen-parameterized queries (e.g., selected month budgets, subcategories for selected category)
+- Domain boundary tags (`scope:*`) enforced alongside layer tags (`type:*`) in `eslint.config.mjs`
 - Reactive Forms (`@angular/forms`) as the default form pattern (over template-driven)
 
 Avoid for MVP:

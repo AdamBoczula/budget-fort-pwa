@@ -3,7 +3,7 @@
 // spec: docs/specs/sync/02-multi-user-household.md
 // spec: docs/specs/budget/future-month-budget-planning.md
 import { Injectable } from '@angular/core';
-import Dexie from 'dexie';
+import Dexie, { type Table } from 'dexie';
 
 export const BUDGET_FORT_DB_NAME = 'budget-fort-db';
 export const BUDGET_FORT_DB_VERSION = 8;
@@ -79,7 +79,9 @@ export class LocalDbService {
     return this.database;
   }
 
-  public getTable<RecordType, KeyType = string>(tableName: BudgetFortStoreName) {
+  public getTable<RecordType, KeyType = string>(
+    tableName: BudgetFortStoreName,
+  ): Table<RecordType, KeyType> {
     this.assertIndexedDbAvailable();
     return this.database.table<RecordType, KeyType>(tableName);
   }

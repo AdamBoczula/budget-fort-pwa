@@ -282,16 +282,17 @@ export class TransactionFormComponent implements AfterViewInit {
 
   @ViewChild('amountInput') amountInput!: ElementRef<HTMLInputElement>;
 
-  /** Kategorie załadowane przez resource(). */
-  protected readonly categories = resource({
-    loader: async () => this.categoryService.getCategoriesAsync(),
-  });
-
   /** Wszystkie podkategorie dla wybranej kategorii (z DB). */
   protected readonly subcategories = resource({
-    params: () => this.selectedCategory.id,
-    loader: async (params) => {
-      return this.subcategoryService.getSubcategoriesAsync(params.params);
+    params: () => ({
+      categoryId: this.selectedCategory.id,
+      revision:
+        typeof this.subcategoryService.revision === 'function'
+          ? this.subcategoryService.revision()
+          : 0,
+    }),
+    loader: async ({ params }) => {
+      return this.subcategoryService.getSubcategoriesAsync(params.categoryId);
     },
   });
 
@@ -306,16 +307,10 @@ export class TransactionFormComponent implements AfterViewInit {
   });
 
   /** Kategorie wydatków do menu wyboru kategorii. */
-  protected readonly expenseCategories = computed(() => {
-    const all = this.categories.value() ?? [];
-    return all.filter((cat) => (cat.transactionType ?? 'expense') === 'expense' && !cat.isHidden);
-  });
+  protected readonly expenseCategories = this.categoryService.expenseCategories;
 
   /** Kategorie przychodów do menu wyboru kategorii. */
-  protected readonly incomeCategories = computed(() => {
-    const all = this.categories.value() ?? [];
-    return all.filter((cat) => cat.transactionType === 'income');
-  });
+  protected readonly incomeCategories = this.categoryService.incomeCategories;
 
   protected selectedCategory: Category;
   protected readonly selectedType = signal<TransactionType>('expense');

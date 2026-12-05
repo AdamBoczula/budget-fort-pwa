@@ -36,6 +36,53 @@ export default [
               sourceTag: 'type:util',
               onlyDependOnLibsWithTags: ['type:util', 'type:data'],
             },
+            {
+              sourceTag: 'scope:shared',
+              onlyDependOnLibsWithTags: ['scope:shared'],
+            },
+            {
+              sourceTag: 'scope:sync',
+              onlyDependOnLibsWithTags: ['scope:sync', 'scope:auth', 'scope:shared'],
+            },
+            {
+              sourceTag: 'scope:auth',
+              onlyDependOnLibsWithTags: [
+                'scope:auth',
+                'scope:sync',
+                'scope:transaction',
+                'scope:shared',
+              ],
+            },
+            {
+              sourceTag: 'scope:budget',
+              onlyDependOnLibsWithTags: [
+                'scope:budget',
+                'scope:transaction',
+                'scope:sync',
+                'scope:shared',
+              ],
+            },
+            {
+              sourceTag: 'scope:transaction',
+              onlyDependOnLibsWithTags: [
+                'scope:transaction',
+                'scope:budget',
+                'scope:auth',
+                'scope:sync',
+                'scope:shared',
+              ],
+            },
+            {
+              sourceTag: 'scope:app',
+              onlyDependOnLibsWithTags: [
+                'scope:app',
+                'scope:transaction',
+                'scope:budget',
+                'scope:auth',
+                'scope:sync',
+                'scope:shared',
+              ],
+            },
           ],
         },
       ],

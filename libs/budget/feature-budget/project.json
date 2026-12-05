@@ -4,7 +4,7 @@
   "sourceRoot": "libs/budget/feature-budget/src",
   "prefix": "budget",
   "projectType": "library",
-  "tags": ["type:feature"],
+  "tags": ["type:feature", "scope:budget"],
   "targets": {
     "lint": {
       "executor": "@nx/eslint:lint"

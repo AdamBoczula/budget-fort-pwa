@@ -1,7 +1,7 @@
 // spec: docs/specs/budget/planowanie-budzetu.md
 // spec: docs/specs/budget/poprawa-ux-ui-mvp.md
 import { Component, inject } from '@angular/core';
-import { Transaction, CategoryService, Category } from '@data-access-transaction';
+import { Transaction, CategoryService } from '@data-access-transaction';
 import { DashboardState } from '../service/dashboard-state/dashboard-state';
 import { TransactionDialogService } from '../service/transaction-dialog/transaction-dialog.service';
 import { DashboardPeriodSelectorComponent } from './dashboard-period-selector/dashboard-period-selector';
@@ -31,17 +31,8 @@ export class DashboardPageScreen {
   private readonly categoryService = inject(CategoryService);
   private readonly transactionDialogService = inject(TransactionDialogService);
 
-  private categories: Category[] = [];
-
-  constructor() {
-    // Załaduj kategorie do lokalnej pamięci (do mapowania)
-    void this.categoryService.getCategoriesAsync().then((cats) => {
-      this.categories = cats;
-    });
-  }
-
   protected onEditTransaction(transaction: Transaction): void {
-    const category = this.categories.find((c) => c.id === transaction.categoryId);
+    const category = this.categoryService.categoryMap()[transaction.categoryId];
     if (!category) {
       return;
     }

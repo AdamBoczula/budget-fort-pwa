@@ -4,7 +4,7 @@
   "sourceRoot": "libs/auth/data-access-auth/src",
   "prefix": "auth",
   "projectType": "library",
-  "tags": ["type:data"],
+  "tags": ["type:data", "scope:auth"],
   "targets": {
     "lint": {
       "executor": "@nx/eslint:lint"

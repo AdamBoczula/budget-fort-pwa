@@ -25,6 +25,7 @@ describe('DashboardState', () => {
         {
           provide: CategoryService,
           useValue: {
+            categories: signal([]),
             getCategoriesAsync: () => Promise.resolve([]),
           },
         },

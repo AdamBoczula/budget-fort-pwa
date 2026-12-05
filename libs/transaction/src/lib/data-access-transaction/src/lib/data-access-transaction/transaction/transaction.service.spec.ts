@@ -1,17 +1,19 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, of } from 'rxjs';
+import { SyncState } from '@data-access-sync';
 import { Transaction } from '../model/transaction.type';
 import { TransactionStore } from './transaction-store';
-
 import { TransactionService } from './transaction.service';
 
 describe('TransactionService', () => {
   let service: TransactionService;
+  let syncVersionSignal: ReturnType<typeof signal<number>>;
   let storeMock: {
-    getTransactions: ReturnType<typeof vi.fn>;
-    setTransactions: ReturnType<typeof vi.fn>;
-    addTransaction: ReturnType<typeof vi.fn>;
-    updateTransaction: ReturnType<typeof vi.fn>;
+    getTransactionsAsync: ReturnType<typeof vi.fn>;
+    setTransactionsAsync: ReturnType<typeof vi.fn>;
+    addTransactionAsync: ReturnType<typeof vi.fn>;
+    updateTransactionAsync: ReturnType<typeof vi.fn>;
+    deleteTransactionAsync: ReturnType<typeof vi.fn>;
   };
 
   const sampleTransaction: Transaction = {
@@ -35,15 +37,21 @@ describe('TransactionService', () => {
   ];
 
   beforeEach(() => {
+    syncVersionSignal = signal(0);
     storeMock = {
-      getTransactions: vi.fn(),
-      setTransactions: vi.fn(),
-      addTransaction: vi.fn(),
-      updateTransaction: vi.fn(),
+      getTransactionsAsync: vi.fn().mockResolvedValue([...sampleTransactions]),
+      setTransactionsAsync: vi.fn(async (txs: Transaction[]) => txs),
+      addTransactionAsync: vi.fn(async (tx: Transaction) => tx),
+      updateTransactionAsync: vi.fn(async (tx: Transaction) => tx),
+      deleteTransactionAsync: vi.fn().mockResolvedValue(undefined),
     };
 
     TestBed.configureTestingModule({
-      providers: [TransactionService, { provide: TransactionStore, useValue: storeMock }],
+      providers: [
+        TransactionService,
+        { provide: TransactionStore, useValue: storeMock },
+        { provide: SyncState, useValue: { syncVersion: syncVersionSignal.asReadonly() } },
+      ],
     });
 
     service = TestBed.inject(TransactionService);
@@ -53,60 +61,104 @@ describe('TransactionService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should load transactions and set signal state', async () => {
-    storeMock.getTransactions.mockReturnValue(of(sampleTransactions));
+  it('should load transactions via transactionsResource', async () => {
+    await vi.waitFor(() => {
+      expect(service.transactionsResource.status()).toBe('resolved');
+    });
 
-    const result = await firstValueFrom(service.getTransactions());
-
-    expect(result).toEqual(sampleTransactions);
     expect(service.transactions()).toEqual(sampleTransactions);
     expect(service.transactionsCount()).toBe(2);
+    expect(service.initialized()).toBe(true);
+    expect(service.loading()).toBe(false);
+    expect(service.error()).toBeUndefined();
   });
 
-  it('should return empty when no transactions', async () => {
-    storeMock.getTransactions.mockReturnValue(of([]));
+  it('should return empty array when no transactions exist', async () => {
+    storeMock.getTransactionsAsync.mockResolvedValueOnce([]);
+    service.reload();
+    TestBed.tick();
 
-    const result = await firstValueFrom(service.getTransactions());
+    await vi.waitFor(() => {
+      expect(service.transactionsResource.status()).toBe('resolved');
+    });
 
-    expect(result).toEqual([]);
     expect(service.transactions()).toEqual([]);
     expect(service.transactionsCount()).toBe(0);
   });
 
-  it('should add transaction and append to signal state', async () => {
-    storeMock.addTransaction.mockReturnValue(of(sampleTransaction));
+  it('should reload transactionsResource when SyncState.syncVersion changes', async () => {
+    await vi.waitFor(() => {
+      expect(service.transactionsResource.status()).toBe('resolved');
+    });
+    expect(storeMock.getTransactionsAsync).toHaveBeenCalledTimes(1);
 
-    const result = await firstValueFrom(service.addTransaction(sampleTransaction));
-
-    expect(result).toEqual(sampleTransaction);
-    expect(service.transactions()).toContainEqual(sampleTransaction);
-  });
-
-  it('should edit transaction and update signal state', async () => {
-    const existingTx: Transaction = {
-      id: 'tx-1',
-      amount: -50,
-      date: '2026-08-01T12:00:00.000Z',
+    const syncedTx: Transaction = {
+      id: 'tx-synced',
+      amount: -15,
+      date: '2026-08-03T12:00:00.000Z',
       categoryId: 'food',
       accountId: 'default',
     };
-    const updatedTx: Transaction = { ...existingTx, amount: -30 };
+    storeMock.getTransactionsAsync.mockResolvedValueOnce([...sampleTransactions, syncedTx]);
 
-    service['transactionsState'].set([existingTx]);
-    storeMock.updateTransaction.mockReturnValue(of(updatedTx));
+    syncVersionSignal.update((v) => v + 1);
+    TestBed.tick();
 
-    const result = await firstValueFrom(service.editTransaction(updatedTx));
-
-    expect(result).toEqual(updatedTx);
-    expect(service.transactions()).toEqual([updatedTx]);
+    await vi.waitFor(() => {
+      expect(storeMock.getTransactionsAsync).toHaveBeenCalledTimes(2);
+      expect(service.transactionsResource.status()).toBe('resolved');
+    });
+    expect(service.transactionsCount()).toBe(3);
   });
 
-  it('should set transactions and replace signal state', async () => {
-    storeMock.setTransactions.mockReturnValue(of(sampleTransactions));
+  it('should add transaction and append to resource state', async () => {
+    await vi.waitFor(() => {
+      expect(service.transactionsResource.status()).toBe('resolved');
+    });
 
-    const result = await firstValueFrom(service.setTransactions(sampleTransactions));
+    const newTx: Transaction = {
+      id: 'tx-3',
+      amount: -10,
+      date: '2026-08-04T12:00:00.000Z',
+      categoryId: 'food',
+      accountId: 'default',
+    };
+    const result = await service.addTransactionAsync(newTx);
 
-    expect(result).toEqual(sampleTransactions);
-    expect(service.transactions()).toEqual(sampleTransactions);
+    expect(result).toEqual(newTx);
+    expect(service.transactions()).toContainEqual(newTx);
+    expect(service.transactionsCount()).toBe(3);
+  });
+
+  it('should edit transaction and update resource state', async () => {
+    await vi.waitFor(() => {
+      expect(service.transactionsResource.status()).toBe('resolved');
+    });
+
+    const updatedTx: Transaction = { ...sampleTransaction, amount: -99 };
+    const result = await service.editTransactionAsync(updatedTx);
+
+    expect(result).toEqual(updatedTx);
+    expect(service.transactions().find((t) => t.id === 'tx-1')?.amount).toBe(-99);
+  });
+
+  it('should delete transaction and remove from resource state', async () => {
+    await vi.waitFor(() => {
+      expect(service.transactionsResource.status()).toBe('resolved');
+    });
+
+    await service.deleteTransactionAsync('tx-1');
+
+    expect(storeMock.deleteTransactionAsync).toHaveBeenCalledWith('tx-1');
+    expect(service.transactionsCount()).toBe(1);
+    expect(service.transactions().some((t) => t.id === 'tx-1')).toBe(false);
+  });
+
+  it('should set transactions and replace resource state', async () => {
+    const replacement = [sampleTransaction];
+    const result = await service.setTransactionsAsync(replacement);
+
+    expect(result).toEqual(replacement);
+    expect(service.transactions()).toEqual(replacement);
   });
 });

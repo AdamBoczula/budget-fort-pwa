@@ -4,7 +4,7 @@
   "sourceRoot": "libs/budget/ui-budget/src",
   "prefix": "budget",
   "projectType": "library",
-  "tags": ["type:ui"],
+  "tags": ["type:ui", "scope:budget"],
   "targets": {
     "lint": {
       "executor": "@nx/eslint:lint"

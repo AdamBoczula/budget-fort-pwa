@@ -1,6 +1,6 @@
 // spec: docs/specs/transaction/recurring-transactions.md
 
-import { Component, computed, inject, resource } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -10,7 +10,6 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import {
-  Category,
   CategoryService,
   RecurringRuleService,
   RecurringTransactionRule,
@@ -167,24 +166,9 @@ export class SettingsRecurringSectionComponent {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
-  protected readonly rulesResource = resource({
-    loader: async () => this.recurringService.getRulesAsync(),
-  });
-  protected readonly categoriesResource = resource({
-    loader: async () => this.categoryService.getCategoriesAsync(),
-  });
-
   protected readonly rules = this.recurringService.rules;
   protected readonly totalMonthlyAmount = this.recurringService.totalMonthlyAmount;
-
-  protected readonly categoryMap = computed(() => {
-    const list = this.categoriesResource.value() ?? [];
-    const map: Record<string, Category> = {};
-    for (const c of list) {
-      map[c.id] = c;
-    }
-    return map;
-  });
+  protected readonly categoryMap = this.categoryService.categoryMap;
 
   protected getCategoryColor(categoryId: string): string {
     return this.categoryMap()[categoryId]?.colorHex || '#64748b';

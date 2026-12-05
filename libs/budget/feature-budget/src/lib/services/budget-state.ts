@@ -1,10 +1,10 @@
 // spec: docs/specs/budget/planowanie-budzetu.md
 // spec: docs/specs/budget/future-month-budget-planning.md
 
-import { computed, inject, resource, Service, signal } from '@angular/core';
+import { computed, inject, resource, Service } from '@angular/core';
 import { BudgetService, CategoryBudgetService, getCurrentMonthKey } from '@data-access-budget';
-import type { Budget } from '@data-access-budget';
-import type { CategoryBudget } from '@data-access-budget';
+import type { Budget, CategoryBudget } from '@data-access-budget';
+import { injectSyncVersion } from '@data-access-sync';
 import { TransactionService } from '@data-access-transaction';
 import type { Transaction } from '@data-access-transaction';
 
@@ -42,32 +42,22 @@ export class BudgetState {
   private readonly budgetService = inject(BudgetService);
   private readonly categoryBudgetService = inject(CategoryBudgetService);
   private readonly transactionService = inject(TransactionService);
-
-  /** Version signal to trigger budget reloads. */
-  private readonly dataVersion = signal(0);
-
-  /** Transactions resource — lazy loaded from IndexedDB. */
-  private readonly transactionsResource = resource<Transaction[], number>({
-    params: () => this.dataVersion(),
-    loader: async () => this.transactionService.getTransactionsAsync(),
-  });
+  private readonly syncVersion = injectSyncVersion();
 
   /** Budget resource — lazy loaded from IndexedDB for current calendar month. */
   private readonly budgetResource = resource<Budget | undefined, number>({
-    params: () => this.dataVersion(),
+    params: () => this.syncVersion(),
     loader: async () => this.budgetService.getBudget(getCurrentMonthKey()),
   });
 
   /** Category budgets resource — lazy loaded from IndexedDB for current calendar month. */
   private readonly categoryBudgetsResource = resource<CategoryBudget[], number>({
-    params: () => this.dataVersion(),
+    params: () => this.syncVersion(),
     loader: async () => this.categoryBudgetService.getByMonth(getCurrentMonthKey()),
   });
 
-  /** All transactions. */
-  private readonly allTransactions = computed<Transaction[]>(
-    () => this.transactionsResource.value() ?? [],
-  );
+  /** All transactions from shared TransactionService (Single Source of Truth). */
+  private readonly allTransactions = this.transactionService.transactions;
 
   /** Expense transactions in the current month. */
   private readonly currentMonthExpenses = computed<Transaction[]>(() => {
@@ -117,15 +107,14 @@ export class BudgetState {
   /** Loading state. */
   readonly loading = computed(
     () =>
-      this.transactionsResource.status() === 'loading' ||
-      this.transactionsResource.status() === 'reloading' ||
+      this.transactionService.loading() ||
       this.budgetResource.status() === 'loading' ||
       this.categoryBudgetsResource.status() === 'loading',
   );
 
   /** Error state. */
   readonly error = computed<string | null>(() => {
-    if (this.transactionsResource.error()) {
+    if (this.transactionService.error()) {
       return 'Failed to load transactions.';
     }
     if (this.budgetResource.error()) {
@@ -139,7 +128,9 @@ export class BudgetState {
 
   /** Triggers a reload of all data from IndexedDB. */
   public reload(): void {
-    this.dataVersion.update((v) => v + 1);
+    this.transactionService.reload();
+    this.budgetResource.reload();
+    this.categoryBudgetsResource.reload();
   }
 
   private clampPercentage(spent: number, limit: number): number {

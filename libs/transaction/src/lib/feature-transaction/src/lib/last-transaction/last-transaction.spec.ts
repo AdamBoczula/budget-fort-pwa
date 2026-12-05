@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { registerLocaleData } from '@angular/common';
@@ -71,7 +72,10 @@ describe('LastTransactionComponent', () => {
   });
 
   const mockCategoryService = {
-    getCategories: () => of(mockCategories),
+    categoryMap: signal<Record<string, Category>>({
+      food: mockCategories[0],
+      income: mockCategories[1],
+    }).asReadonly(),
     getCategoriesAsync: () => Promise.resolve(mockCategories),
   };
 

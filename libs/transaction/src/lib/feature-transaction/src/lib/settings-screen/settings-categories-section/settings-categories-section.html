@@ -6,7 +6,7 @@
     </button>
   </div>
 
-  @if (categoriesData.isLoading()) {
+  @if (isLoading()) {
     <p class="settings-loading" i18n="@@settings.loading">Ładowanie...</p>
   } @else {
     <mat-accordion>
@@ -14,17 +14,17 @@
         <mat-expansion-panel>
           <mat-expansion-panel-header>
             <mat-panel-title>
-              <mat-icon
-                class="category-icon"
-                [style.color]="category.colorHex"
-              >{{ category.icon }}</mat-icon>
+              <mat-icon class="category-icon" [style.color]="category.colorHex">{{
+                category.icon
+              }}</mat-icon>
               <span>{{ category.name }}</span>
               @if (category.transactionType === 'income') {
                 <mat-icon
                   class="income-badge"
                   i18n-matTooltip="@@settings.incomeBadge"
                   matTooltip="Kategoria przychodowa"
-                >trending_up</mat-icon>
+                  >trending_up</mat-icon
+                >
               }
             </mat-panel-title>
           </mat-expansion-panel-header>

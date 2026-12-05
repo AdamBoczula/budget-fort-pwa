@@ -1,5 +1,6 @@
 // spec: docs/specs/budget/planowanie-budzetu.md
 
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BudgetState } from './budget-state';
 import { BudgetService, CategoryBudgetService } from '@data-access-budget';
@@ -105,6 +106,10 @@ describe('BudgetState', () => {
     };
 
     const mockTransactionService = {
+      transactions: signal(txs).asReadonly(),
+      loading: signal(false).asReadonly(),
+      error: signal(undefined).asReadonly(),
+      reload: vi.fn(),
       getTransactionsAsync: vi.fn().mockResolvedValue(txs),
     };
 

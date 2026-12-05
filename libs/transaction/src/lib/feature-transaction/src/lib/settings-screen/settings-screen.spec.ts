@@ -56,6 +56,13 @@ const MOCK_SUBCATEGORIES: Subcategory[] = [
 
 describe('SettingsPageScreen (integration)', () => {
   const categoryServiceMock = {
+    categories: signal(MOCK_CATEGORIES).asReadonly(),
+    loading: signal(false).asReadonly(),
+    categoryMap: signal({
+      food: MOCK_CATEGORIES[0],
+      income: MOCK_CATEGORIES[1],
+      hidden_cat: MOCK_CATEGORIES[2],
+    }).asReadonly(),
     getCategoriesAsync: vi.fn().mockResolvedValue(MOCK_CATEGORIES),
     getVisibleCategoriesAsync: vi
       .fn()
@@ -67,6 +74,7 @@ describe('SettingsPageScreen (integration)', () => {
   };
 
   const subcategoryServiceMock = {
+    revision: signal(0).asReadonly(),
     getSubcategoriesAsync: vi.fn().mockImplementation((categoryId: string) => {
       if (categoryId === 'food') {
         return Promise.resolve(MOCK_SUBCATEGORIES);
