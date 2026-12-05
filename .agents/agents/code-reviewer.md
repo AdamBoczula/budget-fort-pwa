@@ -33,6 +33,7 @@ You verify code created by the Senior Developer before it reaches final QA valid
 1. **Code Quality & Cleanliness:**
    - Strict TypeScript: Zero `any`, complete type declarations.
    - Prefer `type` over `interface`; reserve `interface` only for DTO contracts.
+   - Code comments in English only (inline, JSDoc, and test comments; Polish only in user-facing source i18n strings).
    - Proper Angular Signals usage (no redundant `effect()`, no RxJS subscription memory leaks).
    - Dedicated `.component.scss` files using BEM syntax (`&__element`, `&--modifier`) — zero inline `styles`.
    - Inline templates in Container/Presenter components.

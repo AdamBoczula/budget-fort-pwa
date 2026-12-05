@@ -339,6 +339,10 @@ interface TransactionFormModel {
 }
 ```
 
+### Rule 12: Code Comments in English Only
+
+Write all code comments (inline comments, block comments, JSDoc, and test comments) strictly in **English**. Reserve Polish exclusively for user-facing source `i18n` UI strings and labels.
+
 ## Angular — Technical Standards
 
 ### Signals as the Default Paradigm
@@ -750,6 +754,7 @@ npm exec nx affected -t lint test build e2e
 - ❌ Don't use `any` — ever
 - ❌ Don't use `enum` — only string literals
 - ❌ Don't use `interface` for view/form models or local types — prefer `type`, reserve `interface` only for DTO contracts
+- ❌ Don't write code comments (inline, JSDoc, or test comments) in Polish — always write code comments in English
 - ❌ Don't duplicate money logic — always use `money-utils.ts`
 - ❌ Don't duplicate date logic — always use `period-utils.ts`
 - ❌ Don't introduce `ReactiveFormsModule` or `FormsModule` in new code
