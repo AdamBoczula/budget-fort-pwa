@@ -44,15 +44,19 @@ describe('BudgetService', () => {
   });
 
   // covers: docs/specs/budget/planowanie-budzetu.md#AC-1
-  it('should save a budget (upsert with id=1)', async () => {
-    await service.saveBudget(5000);
+  it('should save a budget (upsert with id=1) and return DomainResult', async () => {
+    const result = await service.saveBudget(5000);
 
+    expect(result.ok).toBe(true);
     const budget = mockTable._store[0];
     expect(budget).toBeDefined();
     expect(budget.id).toBe(1);
     expect(budget.amount).toBe(5000);
     expect(budget.updatedAt).toBeTruthy();
     expect(typeof budget.updatedAt).toBe('string');
+    if (result.ok) {
+      expect(result.data).toEqual(budget);
+    }
   });
 
   // covers: docs/specs/budget/planowanie-budzetu.md#AC-9
@@ -142,5 +146,19 @@ describe('BudgetService', () => {
 
     const feb = await service.getBudget('2026-02');
     expect(feb).toBeUndefined();
+  });
+
+  it('should return VALIDATION_ERROR for negative amount or invalid month key', async () => {
+    const negRes = await service.saveBudget(-100);
+    expect(negRes).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'VALIDATION_ERROR', field: 'amount' }),
+    });
+
+    const badMonth = await service.saveBudget(1000, '2026-13');
+    expect(badMonth).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'VALIDATION_ERROR', field: 'month' }),
+    });
   });
 });

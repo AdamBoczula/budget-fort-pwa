@@ -62,7 +62,15 @@ describe('SettingsBudgetStateService', () => {
     > = {},
   ): SettingsBudgetSetupResult {
     const mockBudgetService = {
-      saveBudget: vi.fn().mockResolvedValue(undefined),
+      saveBudget: vi.fn().mockResolvedValue({
+        ok: true,
+        data: {
+          id: '2027-01',
+          month: '2027-01',
+          amount: 2400,
+          updatedAt: '2026-12-06T00:00:00.000Z',
+        },
+      }),
     };
     const mockCategoryBudgetService = {
       getByMonth: vi.fn().mockImplementation(async (month: string) =>
@@ -75,8 +83,18 @@ describe('SettingsBudgetStateService', () => {
           updatedAt: `2026-12-01T00:00:0${idx}.000Z`,
         })),
       ),
-      save: vi.fn().mockResolvedValue(undefined),
-      deleteByCategoryId: vi.fn().mockResolvedValue(undefined),
+      save: vi.fn().mockResolvedValue({
+        ok: true,
+        data: {
+          id: '2027-01_1',
+          month: '2027-01',
+          categoryId: '1',
+          categoryName: 'Jedzenie',
+          amount: 2400,
+          updatedAt: '2026-12-06T00:00:00.000Z',
+        },
+      }),
+      deleteByCategoryId: vi.fn().mockResolvedValue({ ok: true, data: null }),
     };
     const mockCategoryService = {
       visibleCategories: signal(MOCK_CATEGORIES).asReadonly(),

@@ -322,7 +322,10 @@ export class SettingsBudgetStateService {
       const monthKey = this.selectedMonthKey();
       const formValues = this.categoryLimitsModel();
       const totalBudget = this.agg.overallBudget();
-      await this.budgetService.saveBudget(totalBudget, monthKey);
+      const budgetRes = await this.budgetService.saveBudget(totalBudget, monthKey);
+      if (budgetRes && !budgetRes.ok) {
+        return 'error';
+      }
 
       const existingBudgets = await this.categoryBudgetService.getByMonth(monthKey);
       const existingMap = new Map<string, CategoryBudget>();
@@ -334,9 +337,15 @@ export class SettingsBudgetStateService {
       for (const cat of categories) {
         const limit: number | null | undefined = formValues[cat.id];
         if (limit !== null && limit !== undefined && limit > 0) {
-          await this.categoryBudgetService.save(cat.id, cat.name, limit, monthKey);
+          const catRes = await this.categoryBudgetService.save(cat.id, cat.name, limit, monthKey);
+          if (catRes && !catRes.ok) {
+            return 'error';
+          }
         } else if (existingMap.has(cat.id)) {
-          await this.categoryBudgetService.deleteByCategoryId(cat.id, monthKey);
+          const delRes = await this.categoryBudgetService.deleteByCategoryId(cat.id, monthKey);
+          if (delRes && !delRes.ok) {
+            return 'error';
+          }
         }
       }
 

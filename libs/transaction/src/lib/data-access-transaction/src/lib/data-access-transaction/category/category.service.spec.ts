@@ -198,4 +198,62 @@ describe('CategoryService', () => {
     expect(seeded).toBe(true);
     expect(service.categories().map((c) => c.id)).toEqual(['income', 'food', 'hidden']);
   });
+
+  it('should validate, create, and return DomainResult on createCategory', async () => {
+    await vi.waitFor(() => {
+      expect(service.categoriesResource.status()).toBe('resolved');
+    });
+
+    const dup = await service.createCategory({ name: 'jedzenie' });
+    expect(dup).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'DUPLICATE_CATEGORY', field: 'name' }),
+    });
+    expect(categoryStoreMock.createCategoryAsync).not.toHaveBeenCalled();
+
+    const invalidColor = await service.createCategory({ name: 'Sport', colorHex: 'blue' });
+    expect(invalidColor).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'VALIDATION_ERROR', field: 'colorHex' }),
+    });
+
+    const created = await service.createCategory({
+      name: 'Sport',
+      transactionType: 'expense',
+      colorHex: '#2563EB',
+      icon: 'fitness_center',
+    });
+    expect(created.ok).toBe(true);
+    if (created.ok) {
+      expect(created.data.name).toBe('Sport');
+      expect(service.categoryMap()[created.data.id]?.name).toBe('Sport');
+    }
+
+    categoryStoreMock.createCategoryAsync.mockRejectedValueOnce(new Error('Disk full'));
+    const err = await service.createCategory({ name: 'Książki' });
+    expect(err).toEqual({
+      ok: false,
+      error: { code: 'PERSISTENCE_ERROR', message: 'Disk full' },
+    });
+  });
+
+  it('should update and delete categories with typed DomainResult', async () => {
+    await vi.waitFor(() => {
+      expect(service.categoriesResource.status()).toBe('resolved');
+    });
+
+    const updated = await service.updateCategory({ id: 'food', name: 'Żywność' });
+    expect(updated.ok).toBe(true);
+    if (updated.ok) {
+      expect(updated.data.name).toBe('Żywność');
+      expect(service.categoryMap()['food']?.name).toBe('Żywność');
+    }
+
+    const emptyId = await service.deleteCategory(' ');
+    expect(emptyId.ok).toBe(false);
+
+    const deleted = await service.deleteCategory('food');
+    expect(deleted).toEqual({ ok: true, data: { id: 'food' } });
+    expect(service.categoryMap()['food']).toBeUndefined();
+  });
 });

@@ -2,7 +2,7 @@
 
 Ten dokument łączy aktualny plan prac technicznych i produktowych aplikacji **Budget Fort** z archiwum wcześniejszych decyzji strategicznych i zrealizowanych faz.
 
-Data aktualizacji: 2026-12-05
+Data aktualizacji: 2026-12-06
 
 ---
 
@@ -53,18 +53,18 @@ Cel: Dostosowanie architektury i kodu aplikacji **Budget Fort** przed przygotowa
 
 #### Etap 3: Dostosowanie metod pod `WebMCP` i integracja z lokalnym `Gemini Nano`
 
-- [ ] Zrefaktorować metody mutacji w serwisach domenowych na jawny, typowany rezultat (np. utworzony/zaktualizowany obiekt z `id` albo ustrukturyzowany obiekt błędu).
-- [ ] Wydzielić centralną walidację domenową niezależną od UI:
+- [x] Zrefaktorować metody mutacji w serwisach domenowych na jawny, typowany rezultat (np. utworzony/zaktualizowany obiekt z `id` albo ustrukturyzowany obiekt błędu).
+- [x] Wydzielić centralną walidację domenową niezależną od UI:
   - weryfikacja istnienia `categoryId`,
   - normalizacja kwoty i znaku dla `expense` / `income` zgodnie z regułami pieniężnymi projektu,
   - domyślna data w kanonicznej strefie czasowej `Europe/Warsaw`.
-- [ ] Zbudować wspólną warstwę definicji narzędzi (JSON Schema + handlery na serwisach `data-access-*`) dla:
+- [x] Zbudować wspólną warstwę definicji narzędzi (JSON Schema + handlery na serwisach `data-access-*`) dla:
   - `list_categories`,
   - `create_category`,
   - `add_transaction`,
   - opcjonalnie `get_budget_summary`.
-- [ ] Dodać cienki adapter **WebMCP** rejestrujący narzędzia przez `navigator.modelContext.registerTool(...)` z bezpiecznym feature detection (progressive enhancement).
-- [ ] Dodać opcjonalny adapter lokalnego **Gemini Nano** (`LanguageModel` / Prompt API) z feature detection oraz obsługą postępu pobierania (`downloadprogress`), wywołujący dokładnie te same handlery narzędzi co WebMCP.
+- [x] Dodać cienki adapter **WebMCP** rejestrujący narzędzia przez `navigator.modelContext.registerTool(...)` z bezpiecznym feature detection (progressive enhancement).
+- [x] Dodać opcjonalny adapter lokalnego **Gemini Nano** (`LanguageModel` / Prompt API) z feature detection oraz obsługą postępu pobierania (`downloadprogress`), wywołujący dokładnie te same handlery narzędzi co WebMCP.
 
 #### Etap 4: Prezentacja i live demo (po zakończeniu Etapów 1–3)
 

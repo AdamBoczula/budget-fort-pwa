@@ -3,7 +3,17 @@
 
 import { inject, Service } from '@angular/core';
 import { SyncQueueService } from '@data-access-sync';
-import { BUDGET_DB_TOKEN, CATEGORY_BUDGET_DB_TOKEN, LocalDbService } from 'local-db';
+import { isValidMonthKey, normalizeNonNegativeBudgetAmount } from '@data-access-transaction';
+import {
+  BUDGET_DB_TOKEN,
+  CATEGORY_BUDGET_DB_TOKEN,
+  domainErr,
+  domainOk,
+  LocalDbService,
+  toPersistenceError,
+  type DomainResult,
+  type Table,
+} from 'local-db';
 import type { Budget } from '../model/budget.type';
 import type { CategoryBudget } from '../model/category-budget.type';
 import { getCurrentMonthKey, makeCategoryBudgetId } from '../utils/budget-month-utils';
@@ -13,7 +23,7 @@ export class CategoryBudgetService {
   private readonly localDbService = inject(LocalDbService);
   private readonly syncQueue = inject(SyncQueueService, { optional: true });
 
-  private get categoryBudgetTable() {
+  private get categoryBudgetTable(): Table<CategoryBudget, number | string> {
     return this.localDbService.getTable<CategoryBudget, number | string>(CATEGORY_BUDGET_DB_TOKEN);
   }
 
@@ -69,35 +79,60 @@ export class CategoryBudgetService {
     categoryName: string,
     amount: number,
     month?: string,
-  ): Promise<void> {
-    if (month !== undefined) {
-      const id = makeCategoryBudgetId(month, categoryId);
-      const record: CategoryBudget = {
-        id,
-        month,
-        categoryId,
-        categoryName,
-        amount,
-        updatedAt: new Date().toISOString(),
-        isDeleted: false,
-      };
-      await this.categoryBudgetTable.put(record);
-      await this.syncQueue?.enqueue(
-        'categoryBudget',
-        id,
-        'upsert',
-        record as unknown as Record<string, unknown>,
-      );
-      return;
+  ): Promise<DomainResult<CategoryBudget>> {
+    const trimmedCategoryId = typeof categoryId === 'string' ? categoryId.trim() : '';
+    if (!trimmedCategoryId) {
+      return domainErr('VALIDATION_ERROR', 'Category ID is required.', { field: 'categoryId' });
     }
 
-    const active = await this.getAll();
-    const existing = active.find((cb) => cb.categoryId === categoryId && !cb.month);
+    const normalizedAmount = normalizeNonNegativeBudgetAmount(amount);
+    if (normalizedAmount === null) {
+      return domainErr(
+        'VALIDATION_ERROR',
+        'Category budget amount must be a finite non-negative number.',
+        { field: 'amount' },
+      );
+    }
 
-    if (existing) {
-      await this.updateExistingCategoryBudget(existing, categoryName, amount);
-    } else {
-      await this.createNewCategoryBudget(categoryId, categoryName, amount);
+    if (month !== undefined && !isValidMonthKey(month)) {
+      return domainErr('VALIDATION_ERROR', 'Month key must be in YYYY-MM format.', {
+        field: 'month',
+      });
+    }
+
+    const trimmedName = categoryName.trim();
+
+    try {
+      if (month !== undefined) {
+        const id = makeCategoryBudgetId(month, trimmedCategoryId);
+        const record: CategoryBudget = {
+          id,
+          month,
+          categoryId: trimmedCategoryId,
+          categoryName: trimmedName,
+          amount: normalizedAmount,
+          updatedAt: new Date().toISOString(),
+          isDeleted: false,
+        };
+        await this.categoryBudgetTable.put(record);
+        await this.syncQueue?.enqueue(
+          'categoryBudget',
+          id,
+          'upsert',
+          record as unknown as Record<string, unknown>,
+        );
+        return domainOk(record);
+      }
+
+      const active = await this.getAll();
+      const existing = active.find((cb) => cb.categoryId === trimmedCategoryId && !cb.month);
+
+      const saved = existing
+        ? await this.updateExistingCategoryBudget(existing, trimmedName, normalizedAmount)
+        : await this.createNewCategoryBudget(trimmedCategoryId, trimmedName, normalizedAmount);
+      return domainOk(saved);
+    } catch (error) {
+      return toPersistenceError(error, 'Failed to save category budget.');
     }
   }
 
@@ -105,7 +140,7 @@ export class CategoryBudgetService {
     existing: CategoryBudget,
     categoryName: string,
     amount: number,
-  ): Promise<void> {
+  ): Promise<CategoryBudget> {
     const record: CategoryBudget = {
       ...existing,
       categoryName,
@@ -120,13 +155,14 @@ export class CategoryBudgetService {
       'upsert',
       record as unknown as Record<string, unknown>,
     );
+    return record;
   }
 
   private async createNewCategoryBudget(
     categoryId: string,
     categoryName: string,
     amount: number,
-  ): Promise<void> {
+  ): Promise<CategoryBudget> {
     const id =
       typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
@@ -146,36 +182,68 @@ export class CategoryBudgetService {
       'upsert',
       record as unknown as Record<string, unknown>,
     );
+    return record;
   }
 
-  public async delete(id: number | string): Promise<void> {
-    await this.categoryBudgetTable.delete(id);
-    await this.syncQueue?.enqueue('categoryBudget', String(id), 'delete', null);
+  public async delete(id: number | string): Promise<DomainResult<{ id: number | string }>> {
+    try {
+      await this.categoryBudgetTable.delete(id);
+      await this.syncQueue?.enqueue('categoryBudget', String(id), 'delete', null);
+      return domainOk({ id });
+    } catch (error) {
+      return toPersistenceError(error, 'Failed to delete category budget.');
+    }
   }
 
-  public async deleteByCategoryId(categoryId: string, month?: string): Promise<void> {
-    if (month !== undefined) {
-      const targetId = makeCategoryBudgetId(month, categoryId);
-      const existingById =
-        typeof this.categoryBudgetTable.get === 'function'
-          ? await this.categoryBudgetTable.get(targetId)
-          : undefined;
-      const existing =
-        existingById ??
-        (await this.getAll()).find((cb) => cb.categoryId === categoryId && cb.month === month);
+  public async deleteByCategoryId(
+    categoryId: string,
+    month?: string,
+  ): Promise<DomainResult<{ id: number | string } | null>> {
+    const trimmedCategoryId = typeof categoryId === 'string' ? categoryId.trim() : '';
+    if (!trimmedCategoryId) {
+      return domainErr('VALIDATION_ERROR', 'Category ID is required.', { field: 'categoryId' });
+    }
+
+    if (month !== undefined && !isValidMonthKey(month)) {
+      return domainErr('VALIDATION_ERROR', 'Month key must be in YYYY-MM format.', {
+        field: 'month',
+      });
+    }
+
+    try {
+      if (month !== undefined) {
+        const targetId = makeCategoryBudgetId(month, trimmedCategoryId);
+        const existingById =
+          typeof this.categoryBudgetTable.get === 'function'
+            ? await this.categoryBudgetTable.get(targetId)
+            : undefined;
+        const existing =
+          existingById ??
+          (await this.getAll()).find(
+            (cb) => cb.categoryId === trimmedCategoryId && cb.month === month,
+          );
+
+        if (existing?.id !== undefined) {
+          await this.categoryBudgetTable.delete(existing.id);
+          await this.syncQueue?.enqueue('categoryBudget', String(existing.id), 'delete', null);
+          return domainOk({ id: existing.id });
+        }
+        return domainOk(null);
+      }
+
+      const existing = (await this.getAll()).find(
+        (cb) => cb.categoryId === trimmedCategoryId && !cb.month,
+      );
 
       if (existing?.id !== undefined) {
         await this.categoryBudgetTable.delete(existing.id);
         await this.syncQueue?.enqueue('categoryBudget', String(existing.id), 'delete', null);
+        return domainOk({ id: existing.id });
       }
-      return;
-    }
 
-    const existing = (await this.getAll()).find((cb) => cb.categoryId === categoryId && !cb.month);
-
-    if (existing?.id !== undefined) {
-      await this.categoryBudgetTable.delete(existing.id);
-      await this.syncQueue?.enqueue('categoryBudget', String(existing.id), 'delete', null);
+      return domainOk(null);
+    } catch (error) {
+      return toPersistenceError(error, 'Failed to delete category budget.');
     }
   }
 }

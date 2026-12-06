@@ -12,3 +12,14 @@ export * from './lib/data-access-transaction/model/recurring-rule.type';
 export * from './lib/data-access-transaction/recurring-rule/recurring-rule-store';
 export * from './lib/data-access-transaction/recurring-rule/recurring-rule.service';
 export * from './lib/data-access-transaction/recurring-rule/recurring-transaction-generator.service';
+export * from './lib/data-access-transaction/validation/money-normalization';
+export * from './lib/data-access-transaction/validation/warsaw-date';
+export * from './lib/data-access-transaction/validation/domain-validators';
+export {
+  domainErr,
+  domainOk,
+  toPersistenceError,
+  type DomainError,
+  type DomainErrorCode,
+  type DomainResult,
+} from 'local-db';

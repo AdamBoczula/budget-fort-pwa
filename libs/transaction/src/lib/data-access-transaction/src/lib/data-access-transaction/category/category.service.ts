@@ -1,6 +1,13 @@
 import { computed, inject, resource, Service } from '@angular/core';
 import { injectSyncVersion } from '@data-access-sync';
+import { domainErr, domainOk, toPersistenceError, type DomainResult } from 'local-db';
 import { Category } from '../model/category.type';
+import {
+  validateAndNormalizeCategoryInput,
+  validateAndNormalizeCategoryUpdate,
+  type CreateCategoryInput,
+  type UpdateCategoryInput,
+} from '../validation/domain-validators';
 import { CategoryStore } from './category-store';
 
 @Service()
@@ -95,6 +102,66 @@ export class CategoryService {
   public async reorderCategoriesAsync(categories: Category[]): Promise<void> {
     await this.categoryStore.reorderCategoriesAsync(categories);
     this.categoriesResource.set([...categories].sort((a, b) => a.sortOrder - b.sortOrder));
+  }
+
+  /**
+   * Validates, normalizes, and persists a new category, returning a typed DomainResult.
+   */
+  public async createCategory(input: CreateCategoryInput): Promise<DomainResult<Category>> {
+    try {
+      const existing = await this.categoryStore.getCategoriesAsync();
+      const validated = validateAndNormalizeCategoryInput(input, existing);
+      if (!validated.ok) {
+        return validated;
+      }
+
+      const saved = await this.categoryStore.createCategoryAsync(validated.data);
+      this.applyOrReload((list) =>
+        [...list.filter((c) => c.id !== saved.id), saved].sort((a, b) => a.sortOrder - b.sortOrder),
+      );
+      return domainOk(saved);
+    } catch (error) {
+      return toPersistenceError(error, 'Failed to create category.');
+    }
+  }
+
+  /**
+   * Validates, normalizes, and updates an existing category, returning a typed DomainResult.
+   */
+  public async updateCategory(input: UpdateCategoryInput): Promise<DomainResult<Category>> {
+    try {
+      const existing = await this.categoryStore.getCategoriesAsync();
+      const validated = validateAndNormalizeCategoryUpdate(input, existing);
+      if (!validated.ok) {
+        return validated;
+      }
+
+      const saved = await this.categoryStore.updateCategoryAsync(validated.data);
+      this.applyOrReload((list) =>
+        list.map((c) => (c.id === saved.id ? saved : c)).sort((a, b) => a.sortOrder - b.sortOrder),
+      );
+      return domainOk(saved);
+    } catch (error) {
+      return toPersistenceError(error, 'Failed to update category.');
+    }
+  }
+
+  /**
+   * Deletes a category by ID and returns a typed DomainResult.
+   */
+  public async deleteCategory(id: string): Promise<DomainResult<{ id: string }>> {
+    const trimmedId = typeof id === 'string' ? id.trim() : '';
+    if (!trimmedId) {
+      return domainErr('VALIDATION_ERROR', 'Category ID is required.', { field: 'id' });
+    }
+
+    try {
+      await this.categoryStore.deleteCategoryAsync(trimmedId);
+      this.applyOrReload((list) => list.filter((c) => c.id !== trimmedId));
+      return domainOk({ id: trimmedId });
+    } catch (error) {
+      return toPersistenceError(error, 'Failed to delete category.');
+    }
   }
 
   private applyOrReload(updater: (current: Category[]) => Category[]): void {

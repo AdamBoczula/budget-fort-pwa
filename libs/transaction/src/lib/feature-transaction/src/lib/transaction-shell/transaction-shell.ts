@@ -10,6 +10,7 @@ import {
   TransactionNavigationDrawerComponent,
 } from '@ui-transaction';
 import { TransactionTopBarComponent } from '../header/header';
+import { WebMcpAdapterService } from '../ai-tools/web-mcp-adapter.service';
 import { DashboardState } from '../service/dashboard-state/dashboard-state';
 
 const SIDENAV_OVERLAY_ID = 'sidenav';
@@ -56,6 +57,7 @@ const SIDENAV_OVERLAY_ID = 'sidenav';
 })
 export class TransactionShellComponent {
   protected readonly dashboardState = inject(DashboardState);
+  private readonly webMcpAdapter = inject(WebMcpAdapterService, { optional: true });
   private readonly doc = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -63,6 +65,8 @@ export class TransactionShellComponent {
   private sidenavOverlayRegistered = false;
 
   constructor() {
+    void this.webMcpAdapter?.registerAll();
+
     const onBackIntercept = (event: Event): void => {
       if (this.isSidebarOpen()) {
         event.preventDefault();
@@ -73,6 +77,7 @@ export class TransactionShellComponent {
     this.doc.addEventListener('bf:back-intercept', onBackIntercept);
     this.destroyRef.onDestroy(() => {
       this.doc.removeEventListener('bf:back-intercept', onBackIntercept);
+      void this.webMcpAdapter?.unregisterAll();
     });
   }
 

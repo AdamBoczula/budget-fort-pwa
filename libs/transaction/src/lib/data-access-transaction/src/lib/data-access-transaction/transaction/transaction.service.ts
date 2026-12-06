@@ -1,6 +1,13 @@
 import { computed, inject, resource, Service } from '@angular/core';
 import { injectSyncVersion } from '@data-access-sync';
+import { domainErr, domainOk, toPersistenceError, type DomainResult } from 'local-db';
+import { CategoryService } from '../category/category.service';
 import { Transaction } from '../model/transaction.type';
+import {
+  validateAndNormalizeTransactionInput,
+  type CreateTransactionInput,
+  type UpdateTransactionInput,
+} from '../validation/domain-validators';
 import { TransactionStore } from './transaction-store';
 
 /**
@@ -10,6 +17,7 @@ import { TransactionStore } from './transaction-store';
 @Service()
 export class TransactionService {
   private readonly transactionStore = inject(TransactionStore);
+  private readonly categoryService = inject(CategoryService, { optional: true });
   private readonly syncVersion = injectSyncVersion();
 
   public readonly transactionsResource = resource<Transaction[], number>({
@@ -65,6 +73,71 @@ export class TransactionService {
     const updated = await this.transactionStore.updateTransactionAsync(transaction);
     this.applyOrReload((list) => list.map((t) => (t.id === updated.id ? updated : t)));
     return updated;
+  }
+
+  /**
+   * Validates, normalizes, and persists a new transaction, returning a typed DomainResult.
+   */
+  public async createTransaction(
+    input: CreateTransactionInput,
+  ): Promise<DomainResult<Transaction>> {
+    const categories = this.categoryService ? await this.categoryService.getCategoriesAsync() : [];
+    const validated = validateAndNormalizeTransactionInput(input, categories);
+    if (!validated.ok) {
+      return validated;
+    }
+
+    try {
+      const saved = await this.transactionStore.addTransactionAsync(validated.data);
+      this.applyOrReload((list) => [...list, saved]);
+      return domainOk(saved);
+    } catch (error) {
+      return toPersistenceError(error, 'Failed to create transaction.');
+    }
+  }
+
+  /**
+   * Validates, normalizes, and updates an existing transaction, returning a typed DomainResult.
+   */
+  public async updateTransaction(
+    input: UpdateTransactionInput,
+  ): Promise<DomainResult<Transaction>> {
+    const id = typeof input.id === 'string' ? input.id.trim() : '';
+    if (!id) {
+      return domainErr('VALIDATION_ERROR', 'Transaction ID is required.', { field: 'id' });
+    }
+
+    const categories = this.categoryService ? await this.categoryService.getCategoriesAsync() : [];
+    const validated = validateAndNormalizeTransactionInput({ ...input, id }, categories);
+    if (!validated.ok) {
+      return validated;
+    }
+
+    try {
+      const updated = await this.transactionStore.updateTransactionAsync(validated.data);
+      this.applyOrReload((list) => list.map((t) => (t.id === updated.id ? updated : t)));
+      return domainOk(updated);
+    } catch (error) {
+      return toPersistenceError(error, 'Failed to update transaction.');
+    }
+  }
+
+  /**
+   * Deletes a transaction by ID and returns a typed DomainResult.
+   */
+  public async deleteTransaction(id: string): Promise<DomainResult<{ id: string }>> {
+    const trimmedId = typeof id === 'string' ? id.trim() : '';
+    if (!trimmedId) {
+      return domainErr('VALIDATION_ERROR', 'Transaction ID is required.', { field: 'id' });
+    }
+
+    try {
+      await this.transactionStore.deleteTransactionAsync(trimmedId);
+      this.applyOrReload((list) => list.filter((t) => t.id !== trimmedId));
+      return domainOk({ id: trimmedId });
+    } catch (error) {
+      return toPersistenceError(error, 'Failed to delete transaction.');
+    }
   }
 
   private applyOrReload(updater: (current: Transaction[]) => Transaction[]): void {

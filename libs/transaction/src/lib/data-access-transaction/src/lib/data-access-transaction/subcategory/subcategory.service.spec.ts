@@ -39,26 +39,37 @@ describe('SubcategoryService', () => {
     expect(result.map((s) => s.name)).toEqual(['Samochód', 'Naprawa']);
   });
 
-  it('should upsert a subcategory', async () => {
-    await service.upsertSubcategoryAsync('transport', 'Myjnia');
+  it('should upsert a subcategory and return DomainResult', async () => {
+    const result = await service.upsertSubcategoryAsync('transport', 'Myjnia');
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.categoryId).toBe('transport');
+      expect(result.data.name).toBe('Myjnia');
+    }
     expect(mockStore.upsertSubcategoryAsync).toHaveBeenCalledWith(
       expect.objectContaining({ categoryId: 'transport', name: 'Myjnia' }),
     );
   });
 
-  it('should not upsert empty subcategory', async () => {
-    await service.upsertSubcategoryAsync('transport', '   ');
+  it('should not upsert empty subcategory and return VALIDATION_ERROR', async () => {
+    const result = await service.upsertSubcategoryAsync('transport', '   ');
+    expect(result).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'VALIDATION_ERROR', field: 'name' }),
+    });
     expect(mockStore.upsertSubcategoryAsync).not.toHaveBeenCalled();
   });
 
-  it('should update a subcategory via store', async () => {
+  it('should update a subcategory via store and return DomainResult', async () => {
     const sub = { id: 'sub-1', categoryId: 'transport', name: 'Samochód osobowy' };
-    await service.updateSubcategoryAsync(sub);
+    const result = await service.updateSubcategoryAsync(sub);
+    expect(result).toEqual({ ok: true, data: sub });
     expect(mockStore.updateSubcategoryAsync).toHaveBeenCalledWith(sub);
   });
 
-  it('should delete a subcategory via store', async () => {
-    await service.deleteSubcategoryAsync('sub-1');
+  it('should delete a subcategory via store and return DomainResult', async () => {
+    const result = await service.deleteSubcategoryAsync('sub-1');
+    expect(result).toEqual({ ok: true, data: { id: 'sub-1' } });
     expect(mockStore.deleteSubcategoryAsync).toHaveBeenCalledWith('sub-1');
   });
 });

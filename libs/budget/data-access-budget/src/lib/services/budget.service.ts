@@ -3,7 +3,16 @@
 
 import { inject, Service } from '@angular/core';
 import { SyncQueueService } from '@data-access-sync';
-import { BUDGET_DB_TOKEN, LocalDbService } from 'local-db';
+import { isValidMonthKey, normalizeNonNegativeBudgetAmount } from '@data-access-transaction';
+import {
+  BUDGET_DB_TOKEN,
+  domainErr,
+  domainOk,
+  LocalDbService,
+  toPersistenceError,
+  type DomainResult,
+  type Table,
+} from 'local-db';
 import type { Budget } from '../model/budget.type';
 import { getCurrentMonthKey } from '../utils/budget-month-utils';
 
@@ -14,7 +23,7 @@ export class BudgetService {
   private readonly localDbService = inject(LocalDbService);
   private readonly syncQueue = inject(SyncQueueService, { optional: true });
 
-  private get budgetTable() {
+  private get budgetTable(): Table<Budget, number | string> {
     return this.localDbService.getTable<Budget, number | string>(BUDGET_DB_TOKEN);
   }
 
@@ -43,22 +52,41 @@ export class BudgetService {
     return legacy && !legacy.isDeleted ? legacy : undefined;
   }
 
-  public async saveBudget(amount: number, month?: string): Promise<void> {
+  public async saveBudget(amount: number, month?: string): Promise<DomainResult<Budget>> {
+    const normalizedAmount = normalizeNonNegativeBudgetAmount(amount);
+    if (normalizedAmount === null) {
+      return domainErr('VALIDATION_ERROR', 'Budget amount must be a finite non-negative number.', {
+        field: 'amount',
+      });
+    }
+
+    if (month !== undefined && !isValidMonthKey(month)) {
+      return domainErr('VALIDATION_ERROR', 'Month key must be in YYYY-MM format.', {
+        field: 'month',
+      });
+    }
+
     const now = new Date().toISOString();
     const id: number | string = month ?? BUDGET_SINGLETON_ID;
     const budget: Budget = {
       id,
       ...(month ? { month } : {}),
-      amount,
+      amount: normalizedAmount,
       updatedAt: now,
       isDeleted: false,
     };
-    await this.budgetTable.put(budget);
-    await this.syncQueue?.enqueue(
-      'budget',
-      String(id),
-      'upsert',
-      budget as unknown as Record<string, unknown>,
-    );
+
+    try {
+      await this.budgetTable.put(budget);
+      await this.syncQueue?.enqueue(
+        'budget',
+        String(id),
+        'upsert',
+        budget as unknown as Record<string, unknown>,
+      );
+      return domainOk(budget);
+    } catch (error) {
+      return toPersistenceError(error, 'Failed to save budget.');
+    }
   }
 }

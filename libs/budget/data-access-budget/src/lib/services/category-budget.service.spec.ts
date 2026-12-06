@@ -73,9 +73,10 @@ describe('CategoryBudgetService', () => {
   });
 
   // covers: docs/specs/budget/planowanie-budzetu.md#AC-2
-  it('should save a category budget', async () => {
-    await service.save('cat-1', 'Jedzenie', 1500);
+  it('should save a category budget and return DomainResult', async () => {
+    const result = await service.save('cat-1', 'Jedzenie', 1500);
 
+    expect(result.ok).toBe(true);
     expect(mockTable._store.length).toBe(1);
     const saved = mockTable._store[0];
     expect(saved.categoryId).toBe('cat-1');
@@ -162,5 +163,19 @@ describe('CategoryBudgetService', () => {
     expect(currentLimits.length).toBe(1);
     expect(currentLimits[0].amount).toBe(1500);
     expect(nextLimits).toEqual([]);
+  });
+
+  it('should return VALIDATION_ERROR for negative amount or empty categoryId', async () => {
+    const negRes = await service.save('cat-1', 'Jedzenie', -50);
+    expect(negRes).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'VALIDATION_ERROR', field: 'amount' }),
+    });
+
+    const emptyCat = await service.save(' ', 'Jedzenie', 500);
+    expect(emptyCat).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'VALIDATION_ERROR', field: 'categoryId' }),
+    });
   });
 });
