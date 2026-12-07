@@ -1,4 +1,7 @@
+// spec: docs/specs/ai/local-ai-chat-sidebar.md
+
 import { inject, Injector, Service, signal } from '@angular/core';
+import { getTodayInWarsaw } from '@data-access-transaction';
 import { domainErr, domainOk, toPersistenceError, type DomainResult } from 'local-db';
 import type { AiToolDefinition } from './ai-tool.types';
 import { BudgetFortToolsService } from './budget-fort-tools.service';
@@ -8,6 +11,8 @@ import type {
   GeminiNanoToolCallRecord,
   LanguageModelApi,
   LanguageModelSession,
+  LocalAiChatEngine,
+  LocalAiChatRunOptions,
   RawLanguageModelAvailability,
 } from './gemini-nano.types';
 
@@ -43,7 +48,7 @@ const MODEL_ACTION_RESPONSE_SCHEMA: Record<string, unknown> = {
 };
 
 @Service()
-export class GeminiNanoAdapterService {
+export class GeminiNanoAdapterService implements LocalAiChatEngine {
   private readonly injector = inject(Injector);
   private activeSession: LanguageModelSession | null = null;
 
@@ -120,11 +125,13 @@ export class GeminiNanoAdapterService {
         signal,
         monitor: (monitor) => {
           monitor.addEventListener('downloadprogress', (event) => {
-            this._isDownloading.set(true);
             const total = typeof event.total === 'number' && event.total > 0 ? event.total : 1;
             const ratio = event.loaded <= 1 && total === 1 ? event.loaded : event.loaded / total;
             const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
             this._downloadProgress.set(pct);
+            if (availability !== 'available' && pct < 100) {
+              this._isDownloading.set(true);
+            }
           });
         },
       });
@@ -150,7 +157,7 @@ export class GeminiNanoAdapterService {
    */
   public async runPrompt(
     userPrompt: string,
-    options?: { maxToolTurns?: number; signal?: AbortSignal },
+    options?: LocalAiChatRunOptions,
   ): Promise<GeminiNanoRunResult> {
     const trimmedPrompt = typeof userPrompt === 'string' ? userPrompt.trim() : '';
     if (!trimmedPrompt) {
@@ -213,6 +220,20 @@ export class GeminiNanoAdapterService {
             ? parsed.arguments
             : {};
 
+        const toolDef = toolsService.getTool(toolName);
+        const isReadOnly = toolDef?.annotations?.readOnlyHint === true;
+
+        if (toolDef && !isReadOnly && options?.confirmToolCall) {
+          const decision = await options.confirmToolCall(toolName, args);
+          if (options.signal?.aborted || (!decision.approved && decision.reason === 'aborted')) {
+            return domainErr('VALIDATION_ERROR', 'Prompt execution was aborted.');
+          }
+          if (!decision.approved) {
+            nextMessage = `Tool "${toolName}" was cancelled by the user and was NOT executed. Acknowledge the cancellation concisely in the user's language and return final_answer without retrying this tool.`;
+            continue;
+          }
+        }
+
         const toolResult = await toolsService.executeTool(toolName, args, options?.signal);
         toolCalls.push({
           toolName,
@@ -273,8 +294,11 @@ export class GeminiNanoAdapterService {
 
     return [
       'You are the local Budget Fort assistant running on-device.',
+      `Today's date (Europe/Warsaw): ${getTodayInWarsaw()}.`,
+      "Always reply concisely in the same language as the user's message (Polish or English).",
       'Respond with JSON matching { "action": "call_tool" | "final_answer", "toolName"?: string, "arguments"?: object, "answer"?: string }.',
       'Always call list_categories before add_transaction if you do not already know the exact categoryId.',
+      'Never retry a tool call if the user explicitly cancelled it.',
       `Available tools:\n${JSON.stringify(serializedTools)}`,
     ].join('\n\n');
   }

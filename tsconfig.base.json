@@ -32,7 +32,8 @@
       "@data-access-sync": ["./libs/sync/data-access-sync/src/index.ts"],
       "data-access-sync": ["./libs/sync/data-access-sync/src/index.ts"],
       "@ui-sync": ["./libs/sync/ui-sync/src/index.ts"],
-      "ui-sync": ["./libs/sync/ui-sync/src/index.ts"]
+      "ui-sync": ["./libs/sync/ui-sync/src/index.ts"],
+      "@ui-shared": ["./libs/shared/ui-shared/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

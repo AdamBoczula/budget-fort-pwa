@@ -311,6 +311,44 @@ describe('PwaBackNavigationService', () => {
     expect(backSpy).not.toHaveBeenCalled();
   });
 
+  // covers: docs/specs/ai/local-ai-chat-sidebar.md#AC-4
+  it('AC-4: should close ai-chat-sidenav overlay with overlayId detail on popstate and clean up on UI close', () => {
+    navigateTo('/home');
+    document.dispatchEvent(
+      new CustomEvent(PWA_OVERLAY_EVENTS.opened, { detail: { id: 'ai-chat-sidenav' } }),
+    );
+
+    let receivedOverlayId: string | null = null;
+    const listener = (event: Event): void => {
+      receivedOverlayId =
+        (event as CustomEvent<{ overlayId?: string | null }>).detail?.overlayId ?? null;
+      event.preventDefault();
+      document.dispatchEvent(
+        new CustomEvent(PWA_OVERLAY_EVENTS.closed, {
+          detail: { id: 'ai-chat-sidenav', reason: 'back' },
+        }),
+      );
+    };
+    document.addEventListener(PWA_OVERLAY_EVENTS.backIntercept, listener);
+
+    popBack(1);
+    document.removeEventListener(PWA_OVERLAY_EVENTS.backIntercept, listener);
+
+    expect(receivedOverlayId).toBe('ai-chat-sidenav');
+    expect(backSpy).not.toHaveBeenCalled();
+
+    // Open again and close via UI — should pop synthetic overlay history entry
+    document.dispatchEvent(
+      new CustomEvent(PWA_OVERLAY_EVENTS.opened, { detail: { id: 'ai-chat-sidenav' } }),
+    );
+    document.dispatchEvent(
+      new CustomEvent(PWA_OVERLAY_EVENTS.closed, {
+        detail: { id: 'ai-chat-sidenav', reason: 'ui' },
+      }),
+    );
+    expect(backSpy).toHaveBeenCalledTimes(1);
+  });
+
   // covers: docs/specs/pwa/02-pwa-back-navigation.md#AC-3
   it('AC-3: should clean up overlay entry on UI close and replace cleanly on drawer navigation', () => {
     navigateTo('/home');

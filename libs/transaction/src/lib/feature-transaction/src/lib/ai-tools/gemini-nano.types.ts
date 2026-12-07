@@ -1,3 +1,5 @@
+// spec: docs/specs/ai/local-ai-chat-sidebar.md
+
 import type { DomainResult } from '@data-access-transaction';
 import type { AiToolResult } from './ai-tool.types';
 
@@ -61,3 +63,28 @@ export type GeminiNanoRunResult = DomainResult<{
   answer: string;
   toolCalls: ReadonlyArray<GeminiNanoToolCallRecord>;
 }>;
+
+export type LocalAiEngineAvailability = GeminiNanoAvailability;
+
+export type ToolConfirmationDecision =
+  { approved: true } | { approved: false; reason: 'user_cancelled' | 'aborted' };
+
+export type LocalAiChatRunOptions = {
+  maxToolTurns?: number;
+  signal?: AbortSignal;
+  confirmToolCall?: (
+    toolName: string,
+    args: Record<string, unknown>,
+  ) => Promise<ToolConfirmationDecision>;
+};
+
+export type LocalAiChatEngine = {
+  readonly availability: () => LocalAiEngineAvailability;
+  readonly isDownloading: () => boolean;
+  readonly downloadProgress: () => number | null;
+  readonly isBusy: () => boolean;
+  checkAvailability: () => Promise<LocalAiEngineAvailability>;
+  ensureSession: (signal?: AbortSignal) => Promise<DomainResult<unknown>>;
+  runPrompt: (prompt: string, options?: LocalAiChatRunOptions) => Promise<GeminiNanoRunResult>;
+  destroySession: () => void;
+};

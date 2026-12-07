@@ -777,6 +777,194 @@
         <source>Naciśnij ponownie, aby wyjść</source>
         <target>Press back again to exit</target>
       </trans-unit>
+      <trans-unit id="toolbar.aiChatAria" datatype="html">
+        <source>Otwórz asystenta AI</source>
+        <target>Open AI assistant</target>
+      </trans-unit>
+      <trans-unit id="aiChat.title" datatype="html">
+        <source>Asystent AI</source>
+        <target>AI Assistant</target>
+      </trans-unit>
+      <trans-unit id="aiChat.localBadge" datatype="html">
+        <source>Lokalnie na urządzeniu</source>
+        <target>On-device local</target>
+      </trans-unit>
+      <trans-unit id="aiChat.resetAria" datatype="html">
+        <source>Nowa rozmowa</source>
+        <target>New conversation</target>
+      </trans-unit>
+      <trans-unit id="aiChat.closeAria" datatype="html">
+        <source>Zamknij panel AI</source>
+        <target>Close AI panel</target>
+      </trans-unit>
+      <trans-unit id="aiChat.expandAria" datatype="html">
+        <source>Rozwiń panel AI</source>
+        <target>Expand AI panel</target>
+      </trans-unit>
+      <trans-unit id="aiChat.collapseAria" datatype="html">
+        <source>Zwiń panel AI</source>
+        <target>Collapse AI panel</target>
+      </trans-unit>
+      <trans-unit id="aiChat.downloadingTitle" datatype="html">
+        <source>Pobieranie lokalnego modelu AI...</source>
+        <target>Downloading local AI model...</target>
+      </trans-unit>
+      <trans-unit id="aiChat.downloadingDescription" datatype="html">
+        <source>Gemini Nano jest pobierany jednorazowo do pamięci przeglądarki. Po zakończeniu czat będzie działać również w trybie offline.</source>
+        <target>Gemini Nano is being downloaded once to your browser storage. Once finished, chat will also work offline.</target>
+      </trans-unit>
+      <trans-unit id="aiChat.downloadableTitle" datatype="html">
+        <source>Aktywuj lokalnego asystenta AI</source>
+        <target>Activate local AI assistant</target>
+      </trans-unit>
+      <trans-unit id="aiChat.downloadableDescription" datatype="html">
+        <source>Model Gemini Nano wymaga jednorazowego pobrania na urządzenie. Wszystkie Twoje dane budżetowe pozostają prywatne i lokalne.</source>
+        <target>The Gemini Nano model requires a one-time download to your device. All your budget data stays private and local.</target>
+      </trans-unit>
+      <trans-unit id="aiChat.downloadBtn" datatype="html">
+        <source>Pobierz model AI</source>
+        <target>Download AI model</target>
+      </trans-unit>
+      <trans-unit id="aiChat.emptyIntro" datatype="html">
+        <source>Zapytaj o podsumowanie budżetu, kategorie albo poproś o dodanie wydatku.</source>
+        <target>Ask for a budget summary, categories, or request adding an expense.</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirmBtn" datatype="html">
+        <source>Potwierdź</source>
+        <target>Confirm</target>
+      </trans-unit>
+      <trans-unit id="aiChat.cancelBtn" datatype="html">
+        <source>Anuluj</source>
+        <target>Cancel</target>
+      </trans-unit>
+      <trans-unit id="aiChat.statusConfirmed" datatype="html">
+        <source>Zatwierdzono</source>
+        <target>Confirmed</target>
+      </trans-unit>
+      <trans-unit id="aiChat.statusCancelled" datatype="html">
+        <source>Anulowano</source>
+        <target>Cancelled</target>
+      </trans-unit>
+      <trans-unit id="aiChat.generating" datatype="html">
+        <source>Asystent analizuje...</source>
+        <target>Assistant is thinking...</target>
+      </trans-unit>
+      <trans-unit id="aiChat.abortBtn" datatype="html">
+        <source>Przerwij</source>
+        <target>Stop</target>
+      </trans-unit>
+      <trans-unit id="aiChat.inputPlaceholder" datatype="html">
+        <source>Napisz wiadomość...</source>
+        <target>Write a message...</target>
+      </trans-unit>
+      <trans-unit id="aiChat.inputAria" datatype="html">
+        <source>Wiadomość do asystenta AI</source>
+        <target>Message to AI assistant</target>
+      </trans-unit>
+      <trans-unit id="aiChat.sendAria" datatype="html">
+        <source>Wyślij wiadomość</source>
+        <target>Send message</target>
+      </trans-unit>
+      <trans-unit id="aiChat.starter.summaryLabel" datatype="html">
+        <source>Podsumuj ten miesiąc</source>
+        <target>Summarize this month</target>
+      </trans-unit>
+      <trans-unit id="aiChat.starter.summaryPrompt" datatype="html">
+        <source>Podsumuj moje wydatki i budżet w tym miesiącu.</source>
+        <target>Summarize my expenses and budget for this month.</target>
+      </trans-unit>
+      <trans-unit id="aiChat.starter.categoriesLabel" datatype="html">
+        <source>Jakie mam kategorie?</source>
+        <target>What categories do I have?</target>
+      </trans-unit>
+      <trans-unit id="aiChat.starter.categoriesPrompt" datatype="html">
+        <source>Pokaż moje dostępne kategorie wydatków i przychodów.</source>
+        <target>Show my available expense and income categories.</target>
+      </trans-unit>
+      <trans-unit id="aiChat.starter.addExpenseLabel" datatype="html">
+        <source>Dodaj wydatek</source>
+        <target>Add expense</target>
+      </trans-unit>
+      <trans-unit id="aiChat.starter.addExpensePrompt" datatype="html">
+        <source>Dodaj wydatek 45 zł na kawę.</source>
+        <target>Add a 45 PLN expense for coffee.</target>
+      </trans-unit>
+      <trans-unit id="aiChat.error.downloadOffline" datatype="html">
+        <source>Brak połączenia z internetem. Podłącz sieć, aby jednorazowo pobrać lokalny model AI.</source>
+        <target>No internet connection. Connect to the network to download the local AI model once.</target>
+      </trans-unit>
+      <trans-unit id="aiChat.error.downloadFailed" datatype="html">
+        <source>Nie udało się pobrać lokalnego modelu AI.</source>
+        <target>Failed to download the local AI model.</target>
+      </trans-unit>
+      <trans-unit id="aiChat.emptyAnswer" datatype="html">
+        <source>Operacja została zakończona.</source>
+        <target>Operation completed.</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.typeIncome" datatype="html">
+        <source>Przychód</source>
+        <target>Income</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.typeExpense" datatype="html">
+        <source>Wydatek</source>
+        <target>Expense</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.fieldType" datatype="html">
+        <source>Typ</source>
+        <target>Type</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.fieldAmount" datatype="html">
+        <source>Kwota</source>
+        <target>Amount</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.fieldCategory" datatype="html">
+        <source>Kategoria</source>
+        <target>Category</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.fieldDate" datatype="html">
+        <source>Data</source>
+        <target>Date</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.fieldSubcategory" datatype="html">
+        <source>Podkategoria</source>
+        <target>Subcategory</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.fieldComment" datatype="html">
+        <source>Komentarz</source>
+        <target>Comment</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.addTransactionTitle" datatype="html">
+        <source>Potwierdź dodanie transakcji</source>
+        <target>Confirm adding transaction</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.fieldName" datatype="html">
+        <source>Nazwa</source>
+        <target>Name</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.fieldColor" datatype="html">
+        <source>Kolor</source>
+        <target>Color</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.fieldIcon" datatype="html">
+        <source>Ikona</source>
+        <target>Icon</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.createCategoryTitle" datatype="html">
+        <source>Potwierdź utworzenie kategorii</source>
+        <target>Confirm creating category</target>
+      </trans-unit>
+      <trans-unit id="aiChat.confirm.genericTitle" datatype="html">
+        <source>Potwierdź operację (<x id="toolName" equiv-text="${toolName}"/>)</source>
+        <target>Confirm operation (<x id="toolName" equiv-text="${toolName}"/>)</target>
+      </trans-unit>
+      <trans-unit id="aiChat.error.quotaExceeded" datatype="html">
+        <source>Przekroczono limit kontekstu lokalnego modelu. Kliknij „Nowa rozmowa”, aby kontynuować.</source>
+        <target>Local model context limit exceeded. Click "New conversation" to continue.</target>
+      </trans-unit>
+      <trans-unit id="aiChat.error.generic" datatype="html">
+        <source>Wystąpił błąd podczas rozmowy z modelem AI.</source>
+        <target>An error occurred while communicating with the AI model.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

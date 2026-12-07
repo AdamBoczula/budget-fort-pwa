@@ -1,0 +1,48 @@
+// spec: docs/specs/ai/local-ai-chat-sidebar.md
+
+:host {
+  display: block;
+  margin-block: auto;
+}
+
+.ai-chat-topics {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ai-chat-topics__intro {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--mat-sys-on-surface-variant, #475569);
+}
+
+.ai-chat-topics__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ai-chat-topics__chip {
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--app-color-outline, rgb(148 163 184 / 0.35));
+  background-color: var(--mat-sys-surface-container-lowest, #ffffff);
+  color: var(--mat-sys-on-surface, #1a1a1a);
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--mat-sys-surface-container-low, #f1f5f9);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}

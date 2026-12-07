@@ -1,4 +1,5 @@
 // spec: docs/specs/pwa/02-pwa-back-navigation.md
+// spec: docs/specs/ai/local-ai-chat-sidebar.md
 // uc: UC-1, UC-2, UC-3, UC-4, UC-5
 
 import { DestroyRef, DOCUMENT, inject, Injectable, InjectionToken } from '@angular/core';
@@ -313,13 +314,18 @@ export class PwaBackNavigationService {
       return;
     }
 
-    // Priority 2: Close custom overlays such as mat-sidenav
+    // Priority 2: Close custom overlays such as mat-sidenav or ai-chat-sidenav
+    const overlayCountBefore = this.overlayIds.length;
+    const topOverlayId = this.overlayIds[this.overlayIds.length - 1] ?? null;
     const interceptEvent = new CustomEvent(PWA_OVERLAY_EVENTS.backIntercept, {
       cancelable: true,
+      detail: { overlayId: topOverlayId },
     });
     this.doc.dispatchEvent(interceptEvent);
     if (interceptEvent.defaultPrevented) {
-      this.removeOverlayId('sidenav');
+      if (this.overlayIds.length === overlayCountBefore && topOverlayId !== null) {
+        this.overlayIds.pop();
+      }
       return;
     }
 

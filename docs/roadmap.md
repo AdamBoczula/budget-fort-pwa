@@ -88,12 +88,13 @@ Cel: Dostosowanie architektury i kodu aplikacji **Budget Fort** przed przygotowa
 
 ## Dalsze priorytety produktowe
 
-| Faza           | Zadanie                                                                 | Status          | Opis                                                                                                                 |
-| :------------- | :---------------------------------------------------------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------- |
-| **Aktualny**   | **Refaktoryzacja (natywny `resource()`, `Signal Forms`) + WebMCP/Nano** | 🚧 W realizacji | Etapy 1–5 opisane w sekcji roboczej powyżej (zob. [ADR-009](adr/009-domain-resource-state-and-scope-boundaries.md)). |
-| **P4**         | **Regulamin & Polityka prywatności**                                    | ⏳ Zaplanowano  | Ekrany informacyjne rozróżniające tryb lokalny (offline) i chmurowy (RODO / Firebase).                               |
-| **P5**         | **Privacy-first Analytics**                                             | ⏳ Zaplanowano  | Anonimowe zdarzenia behawioralne bez kwot i danych finansowych (Consent Mode v2).                                    |
-| **Przyszłość** | **Landing Page**                                                        | ⏸️ Odłożono     | Promocja i pozyskiwanie użytkowników po ustabilizowaniu produktu dla użytkowników z zewnątrz.                        |
+| Faza           | Zadanie                                                                 | Status          | Opis                                                                                                                                                                                                                          |
+| :------------- | :---------------------------------------------------------------------- | :-------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Aktualny**   | **Refaktoryzacja (natywny `resource()`, `Signal Forms`) + WebMCP/Nano** | 🚧 W realizacji | Etapy 1–5 opisane w sekcji roboczej powyżej (zob. [ADR-009](adr/009-domain-resource-state-and-scope-boundaries.md)).                                                                                                          |
+| **P4**         | **Regulamin & Polityka prywatności**                                    | ⏳ Zaplanowano  | Ekrany informacyjne rozróżniające tryb lokalny (offline) i chmurowy (RODO / Firebase).                                                                                                                                        |
+| **P5**         | **Privacy-first Analytics**                                             | ⏳ Zaplanowano  | Anonimowe zdarzenia behawioralne bez kwot i danych finansowych (Consent Mode v2).                                                                                                                                             |
+| **P6**         | **Głosowe wpisywanie AI (Gemini Nano Multimodal Audio)**                | ⏳ Zaplanowano  | Opcja C dla czatu AI: lokalne przetwarzanie nagrań głosowych offline przez multimodalne Prompt API (Gemini Nano), sterowane konfigurowalnym feature flagiem (po wdrożeniu podstawowego czatu z natywną klawiaturą / opcją A). |
+| **Przyszłość** | **Landing Page**                                                        | ⏸️ Odłożono     | Promocja i pozyskiwanie użytkowników po ustabilizowaniu produktu dla użytkowników z zewnątrz.                                                                                                                                 |
 
 ---
 

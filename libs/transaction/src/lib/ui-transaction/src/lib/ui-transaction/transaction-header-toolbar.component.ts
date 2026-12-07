@@ -1,6 +1,7 @@
 // spec: docs/qa/2026-10-21-ui-ux-audit.md
 // spec: docs/specs/budget/poprawa-ux-ui-mvp.md
 // spec: docs/specs/pwa/02-pwa-back-navigation.md
+// spec: docs/specs/ai/local-ai-chat-sidebar.md
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -37,6 +38,26 @@ import { getUserAvatarInitials } from './avatar-utils';
       <p class="transaction-header-toolbar__month">{{ monthName() }}</p>
 
       <div class="transaction-header-toolbar__actions">
+        @if (showAiChat()) {
+          <button
+            type="button"
+            matIconButton
+            class="transaction-header-toolbar__ai-btn"
+            [class.transaction-header-toolbar__ai-btn--active]="isAiChatOpen()"
+            [class.transaction-header-toolbar__ai-btn--downloading]="isAiChatDownloading()"
+            data-testid="ai-chat-trigger"
+            i18n-aria-label="@@toolbar.aiChatAria"
+            aria-label="Otwórz asystenta AI"
+            [attr.aria-pressed]="isAiChatOpen()"
+            (click)="onAiChatClick()"
+          >
+            <mat-icon class="transaction-header-toolbar__ai-icon">auto_awesome</mat-icon>
+            @if (isAiChatDownloading()) {
+              <span class="transaction-header-toolbar__ai-badge" aria-hidden="true"></span>
+            }
+          </button>
+        }
+
         <sync-status />
 
         @if (currentUser() || isGuest()) {
@@ -71,8 +92,12 @@ export class TransactionHeaderToolbarComponent {
   private readonly router = inject(Router, { optional: true });
 
   public readonly monthName = input('');
+  public readonly showAiChat = input(false);
+  public readonly isAiChatOpen = input(false);
+  public readonly isAiChatDownloading = input(false);
   public readonly menuClick = output<void>();
   public readonly logoutClick = output<void>();
+  public readonly aiChatClick = output<void>();
 
   protected readonly currentUser = computed(() => this.authService?.currentUser() ?? null);
   protected readonly isGuest = computed(() => this.authService?.isGuest() ?? false);
@@ -97,6 +122,10 @@ export class TransactionHeaderToolbarComponent {
 
   protected onMenuClick(): void {
     this.menuClick.emit();
+  }
+
+  protected onAiChatClick(): void {
+    this.aiChatClick.emit();
   }
 
   protected async onLogoutClick(): Promise<void> {

@@ -1,0 +1,84 @@
+// spec: docs/specs/ai/local-ai-chat-sidebar.md
+
+.bf-bottom-sheet__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background-color: rgb(15 23 42 / 0.35);
+
+  &--enter {
+    animation: bf-sheet-fade-in 0.18s ease-out;
+  }
+
+  &--leave {
+    animation: bf-sheet-fade-out 0.2s ease-in forwards;
+    pointer-events: none;
+  }
+}
+
+.bf-bottom-sheet {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 201;
+  height: 70dvh;
+  max-height: 85dvh;
+  border-radius: 1.25rem 1.25rem 0 0;
+  overflow: hidden;
+  box-shadow: 0 -8px 28px rgb(15 23 42 / 0.22);
+  background-color: var(--mat-sys-surface, #ffffff);
+  transition: height 0.22s ease;
+
+  &--enter {
+    animation: bf-sheet-slide-up 0.22s ease-out;
+  }
+
+  &--leave {
+    animation: bf-sheet-slide-down 0.22s ease-in forwards;
+    pointer-events: none;
+  }
+
+  &--expanded {
+    height: 85dvh;
+  }
+}
+
+@keyframes bf-sheet-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes bf-sheet-slide-down {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes bf-sheet-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bf-sheet-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}

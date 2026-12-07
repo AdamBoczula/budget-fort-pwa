@@ -1,3 +1,5 @@
+// spec: docs/specs/ai/local-ai-chat-sidebar.md
+
 import { TestBed } from '@angular/core/testing';
 import { domainOk } from '@data-access-transaction';
 import type { AiToolDefinition } from './ai-tool.types';
@@ -16,6 +18,7 @@ describe('GeminiNanoAdapterService', () => {
   let mockTools: AiToolDefinition[];
   let toolsServiceMock: {
     getToolDefinitions: ReturnType<typeof vi.fn>;
+    getTool: ReturnType<typeof vi.fn>;
     executeTool: ReturnType<typeof vi.fn>;
   };
 
@@ -39,6 +42,7 @@ describe('GeminiNanoAdapterService', () => {
 
     toolsServiceMock = {
       getToolDefinitions: vi.fn(() => mockTools),
+      getTool: vi.fn((name: string) => mockTools.find((tool) => tool.name === name)),
       executeTool: vi.fn(async (name: string) => {
         if (name === 'list_categories') {
           return domainOk({
@@ -252,5 +256,167 @@ describe('GeminiNanoAdapterService', () => {
     });
     expect(adapter.lastError()).toBe('NotAllowedError: user gesture required');
     expect(adapter.isBusy()).toBe(false);
+  });
+
+  // covers: docs/specs/ai/local-ai-chat-sidebar.md#AC-6
+  // covers: docs/specs/ai/local-ai-chat-sidebar.md#AC-7
+  // covers: docs/specs/ai/local-ai-chat-sidebar.md#AC-8
+  it('AC-6, AC-7, AC-8: should skip confirmation for read-only tools and gate mutating tools via confirmToolCall', async () => {
+    const promptMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        JSON.stringify({ action: 'call_tool', toolName: 'list_categories', arguments: {} }),
+      )
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          action: 'call_tool',
+          toolName: 'add_transaction',
+          arguments: { amount: 30, categoryId: 'food' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        JSON.stringify({ action: 'final_answer', answer: 'Anulowano dodanie wydatku.' }),
+      );
+
+    let capturedSystemPrompt = '';
+    setLanguageModel({
+      availability: vi.fn().mockResolvedValue('available'),
+      create: vi.fn(async (options?: LanguageModelCreateOptions) => {
+        capturedSystemPrompt = options?.initialPrompts?.[0]?.content ?? '';
+        return { prompt: promptMock };
+      }),
+    });
+
+    TestBed.configureTestingModule({
+      providers: [
+        GeminiNanoAdapterService,
+        { provide: BudgetFortToolsService, useValue: toolsServiceMock },
+      ],
+    });
+    const adapter = TestBed.inject(GeminiNanoAdapterService);
+    const confirmToolCall = vi.fn().mockResolvedValue({
+      approved: false,
+      reason: 'user_cancelled',
+    });
+
+    const cancelledResult = await adapter.runPrompt('Dodaj 30 zł na jedzenie', {
+      confirmToolCall,
+    });
+
+    expect(confirmToolCall).toHaveBeenCalledTimes(1);
+    expect(confirmToolCall).toHaveBeenCalledWith('add_transaction', {
+      amount: 30,
+      categoryId: 'food',
+    });
+    expect(toolsServiceMock.executeTool).toHaveBeenCalledTimes(1);
+    expect(toolsServiceMock.executeTool).toHaveBeenCalledWith('list_categories', {}, undefined);
+    expect(cancelledResult).toEqual({
+      ok: true,
+      data: {
+        answer: 'Anulowano dodanie wydatku.',
+        toolCalls: [
+          {
+            toolName: 'list_categories',
+            arguments: {},
+            result: expect.objectContaining({ ok: true }),
+          },
+        ],
+      },
+    });
+    expect(promptMock).toHaveBeenLastCalledWith(
+      expect.stringContaining('cancelled by the user'),
+      expect.any(Object),
+    );
+    expect(capturedSystemPrompt).toMatch(/Today's date \(Europe\/Warsaw\): \d{4}-\d{2}-\d{2}\./);
+    expect(capturedSystemPrompt).toContain('Polish or English');
+  });
+
+  // covers: docs/specs/ai/local-ai-chat-sidebar.md#AC-8
+  // covers: docs/specs/ai/local-ai-chat-sidebar.md#AC-9
+  it('AC-8 & AC-9: should execute mutating tool when approved and abort when confirmation is aborted', async () => {
+    const promptMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          action: 'call_tool',
+          toolName: 'add_transaction',
+          arguments: { amount: 25, categoryId: 'food' },
+        }),
+      )
+      .mockResolvedValueOnce(JSON.stringify({ action: 'final_answer', answer: 'Dodano 25 zł.' }))
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          action: 'call_tool',
+          toolName: 'add_transaction',
+          arguments: { amount: 15, categoryId: 'food' },
+        }),
+      );
+
+    setLanguageModel({
+      availability: vi.fn().mockResolvedValue('available'),
+      create: vi.fn().mockResolvedValue({ prompt: promptMock }),
+    });
+
+    TestBed.configureTestingModule({
+      providers: [
+        GeminiNanoAdapterService,
+        { provide: BudgetFortToolsService, useValue: toolsServiceMock },
+      ],
+    });
+    const adapter = TestBed.inject(GeminiNanoAdapterService);
+
+    const approvedResult = await adapter.runPrompt('Dodaj 25 zł', {
+      confirmToolCall: vi.fn().mockResolvedValue({ approved: true }),
+    });
+    expect(approvedResult.ok).toBe(true);
+    expect(toolsServiceMock.executeTool).toHaveBeenCalledWith(
+      'add_transaction',
+      { amount: 25, categoryId: 'food' },
+      undefined,
+    );
+
+    const abortedResult = await adapter.runPrompt('Dodaj 15 zł', {
+      confirmToolCall: vi.fn().mockResolvedValue({ approved: false, reason: 'aborted' }),
+    });
+    expect(abortedResult).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'VALIDATION_ERROR' }),
+    });
+  });
+
+  // covers: docs/specs/ai/local-ai-chat-sidebar.md#AC-5
+  it('AC-5: should not toggle isDownloading when model is already available and emits 100% progress', async () => {
+    const downloadingObserved: boolean[] = [];
+
+    setLanguageModel({
+      availability: vi.fn().mockResolvedValue('available'),
+      create: vi.fn(async (options?: LanguageModelCreateOptions) => {
+        const listeners: Array<(e: LanguageModelDownloadProgressEvent) => void> = [];
+        options?.monitor?.({
+          addEventListener: (_type, listener) => listeners.push(listener),
+        });
+        const event = Object.assign(new Event('downloadprogress'), { loaded: 1, total: 1 });
+        listeners.forEach((fn) => fn(event));
+        downloadingObserved.push(adapter.isDownloading());
+        return {
+          prompt: vi
+            .fn()
+            .mockResolvedValue(JSON.stringify({ action: 'final_answer', answer: 'OK' })),
+        };
+      }),
+    });
+
+    TestBed.configureTestingModule({
+      providers: [
+        GeminiNanoAdapterService,
+        { provide: BudgetFortToolsService, useValue: toolsServiceMock },
+      ],
+    });
+    const adapter = TestBed.inject(GeminiNanoAdapterService);
+
+    const res = await adapter.ensureSession();
+    expect(res.ok).toBe(true);
+    expect(downloadingObserved).toEqual([false]);
+    expect(adapter.isDownloading()).toBe(false);
   });
 });

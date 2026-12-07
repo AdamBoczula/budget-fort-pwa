@@ -1,0 +1,87 @@
+// spec: docs/specs/ai/local-ai-chat-sidebar.md
+
+:host {
+  display: block;
+}
+
+.ai-chat-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--mat-sys-outline-variant, rgb(148 163 184 / 0.45));
+  background-color: var(--mat-sys-surface, #ffffff);
+
+  &--confirmed {
+    border-color: rgb(22 163 74 / 0.45);
+  }
+
+  &--cancelled {
+    opacity: 0.8;
+  }
+}
+
+.ai-chat-confirmation__title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ai-chat-confirmation__fields {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ai-chat-confirmation__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.ai-chat-confirmation__label {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant, #475569);
+}
+
+.ai-chat-confirmation__value {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.ai-chat-confirmation__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.ai-chat-confirmation__confirm-btn,
+.ai-chat-confirmation__cancel-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  white-space: nowrap;
+}
+
+.ai-chat-confirmation__status {
+  align-self: flex-start;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  &--confirmed {
+    background-color: rgb(22 163 74 / 0.14);
+    color: #15803d;
+  }
+
+  &--cancelled {
+    background-color: rgb(100 116 139 / 0.15);
+    color: #475569;
+  }
+}

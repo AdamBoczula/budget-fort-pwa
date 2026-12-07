@@ -10,3 +10,6 @@ export * from './lib/ai-tools/web-mcp.types';
 export * from './lib/ai-tools/web-mcp-adapter.service';
 export * from './lib/ai-tools/gemini-nano.types';
 export * from './lib/ai-tools/gemini-nano-adapter.service';
+export * from './lib/ai-chat/ai-chat.types';
+export * from './lib/ai-chat/ai-chat-state.service';
+export * from './lib/ai-chat/ai-chat-sidebar.component';
