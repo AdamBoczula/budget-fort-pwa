@@ -419,4 +419,39 @@ describe('GeminiNanoAdapterService', () => {
     expect(downloadingObserved).toEqual([false]);
     expect(adapter.isDownloading()).toBe(false);
   });
+
+  it('should pass supported expectedInputs and expectedOutputs languages to availability() and create()', async () => {
+    const availabilityMock = vi.fn().mockResolvedValue('available');
+    const createMock = vi.fn().mockResolvedValue({
+      prompt: vi.fn().mockResolvedValue(JSON.stringify({ action: 'final_answer', answer: 'OK' })),
+    });
+
+    setLanguageModel({
+      availability: availabilityMock,
+      create: createMock,
+    });
+
+    TestBed.configureTestingModule({
+      providers: [
+        GeminiNanoAdapterService,
+        { provide: BudgetFortToolsService, useValue: toolsServiceMock },
+      ],
+    });
+    const adapter = TestBed.inject(GeminiNanoAdapterService);
+
+    await adapter.checkAvailability();
+    expect(availabilityMock).toHaveBeenCalledWith({
+      expectedInputs: [{ type: 'text', languages: ['en'] }],
+      expectedOutputs: [{ type: 'text', languages: ['en'] }],
+    });
+
+    const sessionRes = await adapter.ensureSession();
+    expect(sessionRes.ok).toBe(true);
+    expect(createMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        expectedInputs: [{ type: 'text', languages: ['en'] }],
+        expectedOutputs: [{ type: 'text', languages: ['en'] }],
+      }),
+    );
+  });
 });

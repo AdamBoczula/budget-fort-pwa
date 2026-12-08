@@ -27,7 +27,19 @@ export type LanguageModelCreateMonitor = {
   ) => void;
 };
 
+export type LanguageModelExpectedSpec = {
+  type: 'text' | 'image' | 'audio';
+  languages?: ReadonlyArray<string>;
+};
+
+export type LanguageModelAvailabilityOptions = {
+  expectedInputs?: ReadonlyArray<LanguageModelExpectedSpec>;
+  expectedOutputs?: ReadonlyArray<LanguageModelExpectedSpec>;
+};
+
 export type LanguageModelCreateOptions = {
+  expectedInputs?: ReadonlyArray<LanguageModelExpectedSpec>;
+  expectedOutputs?: ReadonlyArray<LanguageModelExpectedSpec>;
   initialPrompts?: ReadonlyArray<{
     role: 'system' | 'user' | 'assistant';
     content: string;
@@ -49,7 +61,9 @@ export type LanguageModelSession = {
 };
 
 export type LanguageModelApi = {
-  availability: (options?: Record<string, unknown>) => Promise<RawLanguageModelAvailability>;
+  availability: (
+    options?: LanguageModelAvailabilityOptions,
+  ) => Promise<RawLanguageModelAvailability>;
   create: (options?: LanguageModelCreateOptions) => Promise<LanguageModelSession>;
 };
 

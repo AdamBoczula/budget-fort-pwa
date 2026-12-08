@@ -202,20 +202,23 @@ test.describe('Local AI Chat Sidebar (Gemini Nano + WebMCP)', () => {
     expect(initialBox?.height ?? 0).toBeGreaterThanOrEqual(560);
     expect(initialBox?.height ?? 0).toBeLessThanOrEqual(620);
 
-    const sendBtnBox = await page.getByTestId('ai-chat-send-btn').boundingBox();
-    const sendIconBox = await page
-      .locator('[data-testid="ai-chat-send-btn"] mat-icon')
-      .boundingBox();
-    expect(sendBtnBox).not.toBeNull();
-    expect(sendIconBox).not.toBeNull();
-    if (sendBtnBox && sendIconBox) {
-      const btnCenterX = sendBtnBox.x + sendBtnBox.width / 2;
-      const btnCenterY = sendBtnBox.y + sendBtnBox.height / 2;
-      const iconCenterX = sendIconBox.x + sendIconBox.width / 2;
-      const iconCenterY = sendIconBox.y + sendIconBox.height / 2;
-      expect(Math.abs(btnCenterX - iconCenterX)).toBeLessThanOrEqual(2);
-      expect(Math.abs(btnCenterY - iconCenterY)).toBeLessThanOrEqual(2);
-    }
+    await expect(async () => {
+      const alignment = await page.getByTestId('ai-chat-send-btn').evaluate((btn) => {
+        const icon = btn.querySelector('mat-icon');
+        if (!icon) {
+          return null;
+        }
+        const btnRect = btn.getBoundingClientRect();
+        const iconRect = icon.getBoundingClientRect();
+        return {
+          deltaX: Math.abs(btnRect.left + btnRect.width / 2 - (iconRect.left + iconRect.width / 2)),
+          deltaY: Math.abs(btnRect.top + btnRect.height / 2 - (iconRect.top + iconRect.height / 2)),
+        };
+      });
+      expect(alignment).not.toBeNull();
+      expect(alignment?.deltaX ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(2);
+      expect(alignment?.deltaY ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(2);
+    }).toPass({ timeout: 2000 });
 
     await page.getByTestId('ai-chat-expand-btn').click();
     await expect(bottomSheet).toHaveClass(/bf-bottom-sheet--expanded/);

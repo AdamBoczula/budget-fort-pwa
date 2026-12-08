@@ -160,4 +160,44 @@ describe('WebMcpAdapterService', () => {
     expect(adapter.isRegistered()).toBe(false);
     warnSpy.mockRestore();
   });
+
+  it('should extract AbortSignal from Chrome 153+ execution context, direct AbortSignal, or empty context', async () => {
+    const registered: Array<{ tool: WebMcpToolDescriptor }> = [];
+    const ctx: BrowserModelContext = {
+      registerTool: vi.fn((tool) => {
+        registered.push({ tool });
+      }),
+    };
+    setDocumentModelContext(document, ctx);
+
+    TestBed.configureTestingModule({
+      providers: [
+        WebMcpAdapterService,
+        { provide: BudgetFortToolsService, useValue: toolsServiceMock },
+      ],
+    });
+
+    const adapter = TestBed.inject(WebMcpAdapterService);
+    expect(await adapter.registerAll()).toBe(true);
+
+    const contextController = new AbortController();
+    await registered[0].tool.execute(
+      { includeHidden: false },
+      { signal: contextController.signal },
+    );
+    expect(mockTools[0].execute).toHaveBeenLastCalledWith(
+      { includeHidden: false },
+      contextController.signal,
+    );
+
+    const directController = new AbortController();
+    await registered[0].tool.execute({ includeHidden: true }, directController.signal);
+    expect(mockTools[0].execute).toHaveBeenLastCalledWith(
+      { includeHidden: true },
+      directController.signal,
+    );
+
+    await registered[0].tool.execute({}, {});
+    expect(mockTools[0].execute).toHaveBeenLastCalledWith({}, undefined);
+  });
 });

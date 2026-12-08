@@ -10,11 +10,19 @@ import type {
   GeminiNanoRunResult,
   GeminiNanoToolCallRecord,
   LanguageModelApi,
+  LanguageModelAvailabilityOptions,
   LanguageModelSession,
   LocalAiChatEngine,
   LocalAiChatRunOptions,
   RawLanguageModelAvailability,
 } from './gemini-nano.types';
+
+// Chrome 158 Prompt API requires specifying a supported language code ([de, en, es, fr, ja])
+// in both availability() and create() to avoid warnings and attest output safety.
+const DEFAULT_LANGUAGE_MODEL_IO_OPTIONS: LanguageModelAvailabilityOptions = {
+  expectedInputs: [{ type: 'text', languages: ['en'] }],
+  expectedOutputs: [{ type: 'text', languages: ['en'] }],
+};
 
 type ModelActionEnvelope =
   | {
@@ -79,7 +87,7 @@ export class GeminiNanoAdapterService implements LocalAiChatEngine {
     }
 
     try {
-      const raw = await api.availability();
+      const raw = await api.availability(DEFAULT_LANGUAGE_MODEL_IO_OPTIONS);
       const normalized = this.normalizeAvailability(raw);
       this._availability.set(normalized);
       this._lastError.set(null);
@@ -121,6 +129,7 @@ export class GeminiNanoAdapterService implements LocalAiChatEngine {
 
     try {
       const session = await api.create({
+        ...DEFAULT_LANGUAGE_MODEL_IO_OPTIONS,
         initialPrompts: [{ role: 'system', content: systemPrompt }],
         signal,
         monitor: (monitor) => {

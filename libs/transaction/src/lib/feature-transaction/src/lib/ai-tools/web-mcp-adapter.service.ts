@@ -1,6 +1,6 @@
 import { computed, DOCUMENT, inject, Injector, Service, signal } from '@angular/core';
 import { BudgetFortToolsService } from './budget-fort-tools.service';
-import type { BrowserModelContext } from './web-mcp.types';
+import type { BrowserModelContext, WebMcpExecutionContext } from './web-mcp.types';
 
 @Service()
 export class WebMcpAdapterService {
@@ -47,9 +47,10 @@ export class WebMcpAdapterService {
             description: tool.description,
             inputSchema: tool.inputSchema,
             annotations: tool.annotations,
-            execute: (rawArgs, execSignal) => {
+            execute: (rawArgs, execContext) => {
               const safeArgs =
                 rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs) ? rawArgs : {};
+              const execSignal = this.extractAbortSignal(execContext);
               return tool.execute(safeArgs, execSignal);
             },
           },
@@ -112,5 +113,23 @@ export class WebMcpAdapterService {
     }
 
     return null;
+  }
+
+  private extractAbortSignal(
+    execContext?: WebMcpExecutionContext | AbortSignal,
+  ): AbortSignal | undefined {
+    if (!execContext || typeof execContext !== 'object') {
+      return undefined;
+    }
+
+    if (execContext instanceof AbortSignal) {
+      return execContext;
+    }
+
+    if ('signal' in execContext && execContext.signal instanceof AbortSignal) {
+      return execContext.signal;
+    }
+
+    return undefined;
   }
 }
